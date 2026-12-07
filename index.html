@@ -57,7 +57,9 @@
             #pwdModal,
             #loadingStatus,
             #tablePagination,
-            #tableSearch {
+            #tableSearch,
+            #hospTablePagination,
+            #hospPatientSearch {
                 display: none !important;
             }
             .print-grid-5 {
@@ -184,7 +186,7 @@
                     <i data-lucide="activity" class="w-6 h-6 text-cyan-400"></i>
                 </div>
                 <div>
-                    <h1 class="font-bold text-base sm:text-lg leading-tight">Sistema de Control de Emergencias</h1>
+                    <h1 class="font-bold text-base sm:text-lg leading-tight">Sistema de Control de Emergencias y Hospitalización</h1>
                     <p class="text-xs text-slate-300">Hospital I Albrecht | Red Asistencial La Libertad</p>
                 </div>
             </div>
@@ -204,10 +206,10 @@
                 </div>
 
                 <!-- Botón Manual de Prueba Local (Solo Administrador) -->
-                <label id="btnUploadContainer" class="no-print hidden cursor-pointer bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-xs px-3 py-1.5 rounded-lg transition-all items-center space-x-1.5 shadow-md">
+                <label id="btnUploadContainer" title="Carga archivos TXT de Emergencias, VisitasHosp o PacientesHospUbicacion (puedes seleccionar varios a la vez)" class="no-print hidden cursor-pointer bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-xs px-3 py-1.5 rounded-lg transition-all items-center space-x-1.5 shadow-md">
                     <i data-lucide="upload-cloud" class="w-3.5 h-3.5"></i>
                     <span>Probar TXT Local</span>
-                    <input type="file" id="fileInput" accept=".txt, .csv, .xlsx, .xls" class="hidden">
+                    <input type="file" id="fileInput" accept=".txt, .csv, .xlsx, .xls" multiple class="hidden">
                 </label>
 
                 <!-- Menú de Usuario -->
@@ -467,7 +469,7 @@
                 </div>
             </div>
 
-            <!-- NUEVA CURVA HORARIA DE ATENCIÓN DE PACIENTES FEBRILES (00h - 23h) Y DETECCIÓN DE PICOS -->
+            <!-- CURVA HORARIA DE ATENCIÓN DE PACIENTES FEBRILES (00h - 23h) Y DETECCIÓN DE PICOS -->
             <div class="p-5 bg-gradient-to-b from-white to-rose-50/25 grid grid-cols-1 lg:grid-cols-3 gap-6 border-b border-rose-100">
                 <div class="lg:col-span-2 flex flex-col">
                     <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -510,7 +512,7 @@
                 </div>
             </div>
 
-            <!-- NUEVO BLOQUE DEBAJO: GRÁFICO Y MATRIZ DE SEGUIMIENTO EXHAUSTIVO EN HORAS PUNTA (FEBRILES Y DENGUE) -->
+            <!-- GRÁFICO Y MATRIZ DE SEGUIMIENTO EXHAUSTIVO EN HORAS PUNTA (FEBRILES Y DENGUE) -->
             <div class="p-5 bg-slate-50/70 grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div class="lg:col-span-2 flex flex-col bg-white p-4 rounded-xl border border-rose-200 shadow-xs">
                     <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -574,7 +576,7 @@
             </div>
         </div>
 
-        <!-- NUEVA SECCIÓN: CURVA HORARIA Y HORAS PUNTA DEL TOTAL DE ATENCIONES EN EMERGENCIA -->
+        <!-- SECCIÓN: CURVA HORARIA Y HORAS PUNTA DEL TOTAL DE ATENCIONES EN EMERGENCIA -->
         <div class="bg-white rounded-xl border-2 border-blue-200 shadow-md overflow-hidden">
             <div class="p-4 sm:p-5 bg-gradient-to-r from-blue-950 via-indigo-950 to-slate-900 text-white flex flex-wrap items-center justify-between gap-4">
                 <div>
@@ -696,6 +698,191 @@
                     <div class="mt-2.5 pt-2 border-t border-slate-100 text-[10px] text-slate-600 flex items-center justify-between">
                         <span>Tópico líder en hora punta:</span>
                         <strong id="lblTotalTopicoPunta" class="text-blue-900 truncate max-w-[155px]">-</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECCIÓN INTEGRADA: CENSO HOSPITALARIO Y CONTROL DE EGRESOS POR SERVICIO -->
+        <div id="hospitalizacionSection" class="bg-white rounded-xl border-2 border-teal-200 shadow-md overflow-hidden">
+            <div class="p-4 sm:p-5 bg-gradient-to-r from-teal-950 via-emerald-900 to-slate-900 text-white flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-teal-400 text-slate-950 rounded-full">Hospitalización</span>
+                        <h3 class="font-bold text-base sm:text-lg flex items-center gap-2">
+                            <span>Censo Hospitalario Actual, Ubicación por Camas y Egresos por Servicio</span>
+                        </h3>
+                    </div>
+                    <p class="text-xs text-teal-100 mt-1">
+                        Consolidado por episodio único (<span class="font-semibold text-amber-300">ACTMED</span>) cruzando <span class="font-semibold text-cyan-300">Censo Actual de Ubicación</span> + <span class="font-semibold text-cyan-300">Evolución de Visitas</span> (sin duplicar pacientes)
+                    </p>
+                </div>
+                <div class="no-print flex flex-wrap items-center gap-2">
+                    <select id="filterHospServicio" class="bg-slate-900/90 text-white text-xs border border-teal-400/40 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-teal-400">
+                        <option value="ALL">🏥 Todos los Servicios Hosp.</option>
+                    </select>
+                    <select id="filterHospEstado" class="bg-slate-900/90 text-white text-xs border border-teal-400/40 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-teal-400">
+                        <option value="ALL">📋 Todos los Estados</option>
+                        <option value="CONTINUA">🟢 Continúan Hospitalizados (Censo Actual)</option>
+                        <option value="ALTA">🔵 Alta Médica</option>
+                        <option value="REFERENCIA">🟠 Referidos</option>
+                        <option value="OTRO">⚫ Fallecidos / Retiro Vol.</option>
+                    </select>
+                    <button id="btnExportHosp" class="px-3 py-1.5 text-xs bg-teal-400 hover:bg-teal-300 text-slate-950 font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                        <span>Exportar Censo Excel</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 5 KPIs Ejecutivos para Dirección -->
+            <div class="p-4 sm:p-5 bg-teal-50/40 border-b border-teal-100 print-grid-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold text-slate-600 uppercase">Total Hospitalizados</span>
+                        <span class="p-1.5 bg-slate-100 text-slate-700 rounded-lg"><i data-lucide="bed-double" class="w-4 h-4"></i></span>
+                    </div>
+                    <div class="mt-1.5 flex items-baseline gap-2">
+                        <h4 id="kpiHospTotal" class="text-2xl font-bold text-slate-900">0</h4>
+                        <span id="kpiHospVisitas" class="text-[11px] text-slate-500">0 visitas</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-1">Pacientes únicos internados</p>
+                </div>
+
+                <div class="bg-white p-3.5 rounded-xl border-2 border-emerald-300 bg-emerald-50/30 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold text-emerald-800 uppercase">Siguen en Servicio</span>
+                        <span class="p-1.5 bg-emerald-100 text-emerald-700 rounded-lg"><i data-lucide="heart-pulse" class="w-4 h-4"></i></span>
+                    </div>
+                    <div class="mt-1.5 flex items-baseline gap-2">
+                        <h4 id="kpiHospContinua" class="text-2xl font-bold text-emerald-900">0</h4>
+                        <span id="kpiHospContinuaPct" class="text-xs font-bold text-emerald-700">0.0%</span>
+                    </div>
+                    <p id="kpiHospEstanciaActivos" class="text-[11px] text-emerald-700 font-medium mt-1">Censo activo actual</p>
+                </div>
+
+                <div class="bg-white p-3.5 rounded-xl border border-blue-200 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold text-blue-800 uppercase">Altas Médicas</span>
+                        <span class="p-1.5 bg-blue-100 text-blue-700 rounded-lg"><i data-lucide="check-circle-2" class="w-4 h-4"></i></span>
+                    </div>
+                    <div class="mt-1.5 flex items-baseline gap-2">
+                        <h4 id="kpiHospAlta" class="text-2xl font-bold text-blue-950">0</h4>
+                        <span id="kpiHospAltaPct" class="text-xs font-semibold text-blue-600">0.0%</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-1">Egresos hospitalarios efectivos</p>
+                </div>
+
+                <div class="bg-white p-3.5 rounded-xl border border-amber-200 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold text-amber-800 uppercase">Referidos</span>
+                        <span class="p-1.5 bg-amber-100 text-amber-700 rounded-lg"><i data-lucide="ambulance" class="w-4 h-4"></i></span>
+                    </div>
+                    <div class="mt-1.5 flex items-baseline gap-2">
+                        <h4 id="kpiHospRef" class="text-2xl font-bold text-amber-900">0</h4>
+                        <span id="kpiHospRefPct" class="text-xs font-semibold text-amber-700">0.0%</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-1">Transferidos a mayor complejidad</p>
+                </div>
+
+                <div class="bg-white p-3.5 rounded-xl border border-rose-200 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold text-rose-800 uppercase">Fallecidos / Retiro</span>
+                        <span class="p-1.5 bg-rose-100 text-rose-700 rounded-lg"><i data-lucide="file-warning" class="w-4 h-4"></i></span>
+                    </div>
+                    <div class="mt-1.5 flex items-baseline gap-2">
+                        <h4 id="kpiHospOtros" class="text-2xl font-bold text-rose-900">0</h4>
+                        <span id="kpiHospOtrosPct" class="text-xs font-semibold text-rose-700">0.0%</span>
+                    </div>
+                    <p id="kpiHospOtrosDetalle" class="text-[11px] text-slate-500 mt-1">0 fallecidos | 0 retiro vol.</p>
+                </div>
+            </div>
+
+            <!-- Gráfico Apilado por Servicio + Resumen Tabular por Servicio -->
+            <div class="p-5 grid grid-cols-1 lg:grid-cols-3 gap-6 border-b border-teal-100">
+                <div class="lg:col-span-2 flex flex-col">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <h4 class="font-bold text-slate-800 text-xs sm:text-sm flex items-center gap-1.5">
+                            <i data-lucide="bar-chart-horizontal" class="w-4 h-4 text-teal-700"></i>
+                            Situación de Pacientes Hospitalizados por Servicio Asistencial
+                        </h4>
+                        <span id="lblHospPeriodoBadge" class="text-[11px] font-semibold bg-teal-50 text-teal-900 border border-teal-200 px-2.5 py-0.5 rounded-full">
+                            Corte según filtro
+                        </span>
+                    </div>
+                    <div class="h-64 relative chart-container">
+                        <canvas id="chartHospServicios"></canvas>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-1 flex flex-col justify-between bg-slate-50 p-4 rounded-xl border border-slate-200">
+                    <div>
+                        <h4 class="font-bold text-slate-800 text-xs sm:text-sm flex items-center gap-1.5 mb-1">
+                            <i data-lucide="layers" class="w-4 h-4 text-teal-700"></i>
+                            Balance por Servicio (Censo vs. Egreso)
+                        </h4>
+                        <p class="text-[11px] text-slate-500 mb-2.5">Pacientes únicos por servicio según su último estado</p>
+                        <div class="overflow-x-auto overflow-y-auto max-h-56 border border-slate-200 rounded-lg bg-white">
+                            <table class="w-full text-[11px] text-left text-slate-600">
+                                <thead class="bg-teal-950 text-white font-semibold uppercase sticky top-0 z-10">
+                                    <tr>
+                                        <th class="py-2 px-2">Servicio</th>
+                                        <th class="py-2 px-1.5 text-right text-emerald-300" title="Continúan en servicio">Act.</th>
+                                        <th class="py-2 px-1.5 text-right text-cyan-200" title="Alta médica">Alta</th>
+                                        <th class="py-2 px-1.5 text-right text-amber-300" title="Referidos">Ref.</th>
+                                        <th class="py-2 px-2 text-right font-bold">Tot.</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbodyHospServicios" class="divide-y divide-slate-100">
+                                    <tr><td colspan="5" class="text-center py-5 text-slate-400">Sin datos de hospitalización</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-2 border-t border-slate-200 text-[11px] text-slate-600 flex items-center justify-between">
+                        <span>Estancia promedio observada:</span>
+                        <strong id="lblHospEstanciaProm" class="text-teal-800">0.0 días</strong>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Padrón Nominal de Pacientes Hospitalizados (Seguimiento Individual) -->
+            <div class="p-5 bg-slate-50/60">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+                    <div>
+                        <h4 class="font-bold text-slate-800 text-xs sm:text-sm flex items-center gap-1.5">
+                            <i data-lucide="users-round" class="w-4 h-4 text-teal-700"></i>
+                            Padrón Consolidado de Pacientes Hospitalizados (Censo Actual + Egresos)
+                        </h4>
+                        <p class="text-[11px] text-slate-500">Cada fila corresponde a un paciente único internado (agrupado por N° Acto Médico) con su estación, cama, estancia y estado actual</p>
+                    </div>
+                    <input type="text" id="hospPatientSearch" placeholder="🔍 Buscar paciente, DNI, cama o CIE-10..." class="no-print bg-white border border-slate-300 text-slate-700 text-xs rounded-lg px-3 py-1.5 focus:ring-2 focus:ring-teal-500 focus:outline-none w-full sm:w-72">
+                </div>
+
+                <div class="overflow-x-auto bg-white border border-slate-200 rounded-lg">
+                    <table class="w-full text-xs text-left text-slate-600">
+                        <thead class="bg-slate-100 text-slate-700 font-semibold uppercase tracking-wider border-b border-slate-200">
+                            <tr>
+                                <th class="py-2.5 px-3">Servicio</th>
+                                <th class="py-2.5 px-2.5">Estación / Cama</th>
+                                <th class="py-2.5 px-3">Paciente (DNI / Edad)</th>
+                                <th class="py-2.5 px-3">Diagnóstico Principal (Último)</th>
+                                <th class="py-2.5 px-2 text-center">Ingreso → Últ. Control</th>
+                                <th class="py-2.5 px-2 text-center">Estancia</th>
+                                <th class="py-2.5 px-3 text-center">Estado Actual</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyHospPacientes" class="divide-y divide-slate-100">
+                            <tr><td colspan="7" class="text-center py-6 text-slate-400">Cargando censo hospitalario...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div id="hospTablePagination" class="no-print pt-3 flex items-center justify-between text-xs text-slate-500">
+                    <span id="hospPageInfo">Mostrando 0 de 0 pacientes</span>
+                    <div class="flex space-x-2">
+                        <button id="btnHospPrev" class="px-3 py-1 bg-white border border-slate-300 rounded hover:bg-slate-100 disabled:opacity-50">Anterior</button>
+                        <button id="btnHospNext" class="px-3 py-1 bg-white border border-slate-300 rounded hover:bg-slate-100 disabled:opacity-50">Siguiente</button>
                     </div>
                 </div>
             </div>
@@ -982,24 +1169,48 @@
             '04': 'GINECOLOGIA', '06': 'TOP. CIRUGIA', '07': 'SHOCK TRAUMA',
             '11': 'SALA OBSERVACION ADULTOS', 'S2': 'MEDICINA 2'
         };
+        const CAS_CODE_TO_NAME = {
+            '207': 'H.I ALBRECHT',
+            '210': 'POL. EL PORVENIR',
+            '211': 'H.I FLORENCIA MORA',
+            '212': 'H.I LA ESPERANZA',
+            '213': 'H.I MOCHE',
+            '226': 'CAP II LAREDO',
+            '241': 'H.I VICTOR SOLES G.',
+            '273': 'C.M. L. AMAYA TUME',
+            '442': 'C.M. HUANCHACO',
+            '443': 'POL. V.LARCO HERRERA',
+            '484': 'CAP III MET.TRUJILLO',
+            '487': 'POL.CC V. PANTA R.',
+            '517': 'CAP III MET. PIURA',
+            '017': 'H.II RAMON CASTILLA',
+            '065': 'CAP II NAUTA',
+            '205': 'H.IV V. LAZARTE'
+        };
 
         let currentData = [];
         let rawRecordsData = [];
         let globalMapaActos = new Map();
+        let hospEpisodesData = [];
+        let globalHospMap = new Map();
+        let globalHospCensusMap = new Map();
         let evalViewMode = 'TOPICO';
-        let chartTrend, chartPrioridad, chartEstablecimientos, chartTopicos, chartMedicos, chartDiagnosticos, chartTurnos, chartDengueDiario, chartDengueHorario, chartDengueHorasPunta, chartTotalHorario, chartTotalHorasPunta;
+        let chartTrend, chartPrioridad, chartEstablecimientos, chartTopicos, chartMedicos, chartDiagnosticos, chartTurnos, chartDengueDiario, chartDengueHorario, chartDengueHorasPunta, chartTotalHorario, chartTotalHorasPunta, chartHospServicios;
         let lastTurnoDiagExportData = [];
         let lastDengueExportData = [];
         let lastDengueHourlyExportData = [];
         let lastDenguePeakExportData = [];
         let lastTotalHourlyExportData = [];
         let lastTotalPeakExportData = [];
+        let lastHospExportData = [];
         let currentPage = 1;
         const pageSize = 8;
+        let hospCurrentPage = 1;
+        const hospPageSize = 8;
         let activeUser = null;
 
         const DB_NAME = 'AlbrechtEmergenciasDB';
-        const DB_VERSION = 10;
+        const DB_VERSION = 12;
 
         function openIndexedDB() {
             return new Promise((resolve, reject) => {
@@ -1060,7 +1271,7 @@
         }
 
         function prepararGraficosParaImpresion() {
-            const charts = [chartTrend, chartPrioridad, chartEstablecimientos, chartTopicos, chartMedicos, chartDiagnosticos, chartTurnos, chartDengueDiario, chartDengueHorario, chartDengueHorasPunta, chartTotalHorario, chartTotalHorasPunta];
+            const charts = [chartTrend, chartPrioridad, chartEstablecimientos, chartTopicos, chartMedicos, chartDiagnosticos, chartTurnos, chartDengueDiario, chartDengueHorario, chartDengueHorasPunta, chartTotalHorario, chartTotalHorasPunta, chartHospServicios];
             charts.forEach(chart => {
                 if (!chart || !chart.canvas) return;
                 const canvas = chart.canvas;
@@ -1157,6 +1368,12 @@
             document.getElementById('btnExportDengue').addEventListener('click', exportDengueToExcel);
             document.getElementById('totalPeakMode').addEventListener('change', renderTotalHourlyFlow);
             document.getElementById('btnExportTotalHorario').addEventListener('click', exportTotalHourlyToExcel);
+            document.getElementById('filterHospServicio').addEventListener('change', () => { hospCurrentPage = 1; renderHospitalizacion(); });
+            document.getElementById('filterHospEstado').addEventListener('change', () => { hospCurrentPage = 1; renderHospitalizacion(); });
+            document.getElementById('hospPatientSearch').addEventListener('input', () => { hospCurrentPage = 1; renderHospitalizacion(); });
+            document.getElementById('btnExportHosp').addEventListener('click', exportHospToExcel);
+            document.getElementById('btnHospPrev').addEventListener('click', () => { if (hospCurrentPage > 1) { hospCurrentPage--; renderHospitalizacion(); } });
+            document.getElementById('btnHospNext').addEventListener('click', () => { hospCurrentPage++; renderHospitalizacion(); });
             document.getElementById('resetFilters').addEventListener('click', resetFilters);
             document.getElementById('tableSearch').addEventListener('input', () => { currentPage = 1; renderTable(); });
             document.getElementById('btnPrev').addEventListener('click', () => { if (currentPage > 1) { currentPage--; renderTable(); } });
@@ -1205,20 +1422,26 @@
                 const cachedVersion = await getIDBValue('cached_version');
                 const cachedSummary = await getIDBValue('cached_summary');
                 const cachedRaw = await getIDBValue('cached_raw');
+                const cachedHosp = await getIDBValue('cached_hosp');
 
                 if (cachedVersion === serverDate && cachedSummary && cachedRaw) {
                     currentData = cachedSummary;
                     rawRecordsData = cachedRaw;
+                    hospEpisodesData = cachedHosp || [];
                     populateFilters();
+                    populateHospFilters();
                     updateDashboard();
                     loadingBar.classList.add('hidden');
                     return;
                 }
 
-                loadingBar.innerText = "Descargando y consolidando archivos de emergencias...";
+                loadingBar.innerText = "Descargando y consolidando archivos de emergencias y hospitalización...";
                 currentData = [];
                 rawRecordsData = [];
                 globalMapaActos.clear();
+                hospEpisodesData = [];
+                globalHospMap.clear();
+                globalHospCensusMap.clear();
 
                 const monthFiles = [
                     'mes_01.txt', 'mes_02.txt', 'mes_03.txt', 'mes_04.txt',
@@ -1226,37 +1449,67 @@
                     'mes_09.txt', 'mes_10.txt', 'mes_11.txt', 'mes_12.txt'
                 ];
 
-                const fetchPromises = monthFiles.map(async (file) => {
+                const hospFiles = [
+                    'hosp_01.txt', 'hosp_02.txt', 'hosp_03.txt', 'hosp_04.txt',
+                    'hosp_05.txt', 'hosp_06.txt', 'hosp_07.txt', 'hosp_08.txt',
+                    'hosp_09.txt', 'hosp_10.txt', 'hosp_11.txt', 'hosp_12.txt'
+                ];
+
+                const censusFiles = ['censo_hosp.txt', 'PacientesHospUbicacion.txt'];
+
+                const fetchFile = async (file) => {
                     let res = await fetch(`https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO}/main/data/${file}?t=${Date.now()}`);
                     if (!res.ok) {
                         res = await fetch(`https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO}/main/DATA/${file}?t=${Date.now()}`);
                     }
                     return res.ok ? res.text() : null;
-                });
+                };
 
-                const textResults = await Promise.all(fetchPromises);
+                const [textResults, hospResults, censusResults] = await Promise.all([
+                    Promise.all(monthFiles.map(fetchFile)),
+                    Promise.all(hospFiles.map(fetchFile)),
+                    Promise.all(censusFiles.map(fetchFile))
+                ]);
                 let totalProcesados = 0;
 
                 textResults.forEach((text, fIdx) => {
                     if (!text) return;
                     const lines = text.split(/\r\n|\n/);
                     if (lines.length > 1) {
-                        let delim = '|';
-                        if (lines[0].includes('|')) delim = '|';
-                        else if (lines[0].includes(';')) delim = ';';
-                        else if (lines[0].includes(',')) delim = ',';
-                        const rows = lines.map(line => line.split(delim).map(c => c.trim()));
+                        const rows = parseDelimitedLines(lines);
                         collectRowsIntoActoMap(rows, `M${fIdx + 1}`);
                     }
                 });
                 totalProcesados = finalizeActoMapToDashboard();
 
-                if (totalProcesados > 0) {
+                hospResults.forEach((text, fIdx) => {
+                    if (!text) return;
+                    const lines = text.split(/\r\n|\n/);
+                    if (lines.length > 1) {
+                        const rows = parseDelimitedLines(lines);
+                        collectHospRowsIntoMap(rows, `H${fIdx + 1}`);
+                    }
+                });
+
+                censusResults.forEach((text, cIdx) => {
+                    if (!text) return;
+                    const lines = text.split(/\r\n|\n/);
+                    if (lines.length > 1) {
+                        const rows = parseDelimitedLines(lines);
+                        collectHospCensusRowsIntoMap(rows, `C${cIdx + 1}`);
+                    }
+                });
+
+                finalizeHospMapToDashboard();
+
+                if (totalProcesados > 0 || hospEpisodesData.length > 0) {
                     await setIDBValue('cached_version', serverDate);
                     await setIDBValue('cached_summary', currentData);
                     await setIDBValue('cached_raw', rawRecordsData);
+                    await setIDBValue('cached_hosp', hospEpisodesData);
 
                     populateFilters();
+                    populateHospFilters();
                     updateDashboard();
                     loadingBar.classList.add('hidden');
                 } else {
@@ -1270,6 +1523,14 @@
                 loadingBar.classList.add('bg-rose-600');
                 loadingBar.innerText = "Error cargando datos: " + err.message;
             }
+        }
+
+        function parseDelimitedLines(lines) {
+            let delim = '|';
+            if (lines[0].includes('|')) delim = '|';
+            else if (lines[0].includes(';')) delim = ';';
+            else if (lines[0].includes(',')) delim = ',';
+            return lines.map(line => line.split(delim).map(c => c.trim()));
         }
 
         function handleLogin(e) {
@@ -1354,7 +1615,11 @@
         }
 
         function populateFilters() {
-            const ests = [...new Set(currentData.map(d => d.est))].sort();
+            const estSet = new Set([
+                ...currentData.map(d => d.est),
+                ...hospEpisodesData.map(h => h.est)
+            ]);
+            const ests = [...estSet].filter(Boolean).sort();
             const topicos = [...new Set(currentData.map(d => d.topic))].sort();
 
             const selectEst = document.getElementById('filterEstablecimiento');
@@ -1383,13 +1648,23 @@
             selectMes.value = String(new Date().getMonth());
         }
 
+        function populateHospFilters() {
+            const selServ = document.getElementById('filterHospServicio');
+            if (!selServ) return;
+            const prev = selServ.value;
+            const servicios = [...new Set(hospEpisodesData.map(h => h.servicio))].filter(Boolean).sort();
+            selServ.innerHTML = '<option value="ALL">🏥 Todos los Servicios Hosp.</option>';
+            servicios.forEach(s => selServ.add(new Option(s, s)));
+            if (servicios.includes(prev)) selServ.value = prev;
+        }
+
         function getActiveIPRESS() {
             const selectVal = document.getElementById('filterEstablecimiento').value;
             if (selectVal !== 'ALL') return selectVal;
 
             const textVal = document.getElementById('searchEstablecimiento').value.trim();
             if (textVal) {
-                const allEsts = [...new Set(currentData.map(d => d.est))];
+                const allEsts = [...new Set([...currentData.map(d => d.est), ...hospEpisodesData.map(h => h.est)])];
                 const exact = allEsts.find(e => e.toLowerCase() === textVal.toLowerCase());
                 if (exact) return exact;
                 const partial = allEsts.find(e => e.toLowerCase().includes(textVal.toLowerCase()));
@@ -1402,7 +1677,7 @@
             if (isNaN(hourNum) || hourNum === null || hourNum === undefined) return 'SIN HORA';
             if (hourNum >= 8 && hourNum < 14) return 'MAÑANA';
             if (hourNum >= 14 && hourNum < 20) return 'TARDE';
-            return 'NOCHE'; // 20:00 a 07:59 (Guardia Nocturna)
+            return 'NOCHE';
         }
 
         function getRecordHour(r) {
@@ -1761,7 +2036,6 @@
                 const cat = classifyDengueCode(r.diagLabel);
                 const subA97 = (cat === 'A97') ? classifyDengueSubtype(r.diagLabel) : null;
 
-                // Para la curva diaria: si curveVal === 'FILTER', respeta el filtro de mes; si es 30/60/90 o ALL, toma todos los meses para mostrar los últimos N días corridos
                 const includeInCurve = (curveVal === 'FILTER') ? matchMes : true;
                 if (includeInCurve && (cat === 'A97' || cat === 'R509')) {
                     let ymd = r.dateYMD;
@@ -1836,13 +2110,11 @@
             document.getElementById('kpiDengueCriticos').innerText = countCriticos.toLocaleString('es-PE');
             document.getElementById('kpiDengueCriticosPct').innerText = `${pctCrit}% de febriles`;
 
-            // Top Turno Febril
             const topTurnoEntry = Object.entries(turnoFebrilMap).sort((a, b) => b[1] - a[1])[0];
             document.getElementById('lblDengueTurnoPico').innerText = (topTurnoEntry && topTurnoEntry[1] > 0)
                 ? `${topTurnoEntry[0]} (${topTurnoEntry[1].toLocaleString('es-PE')} casos)`
                 : '-';
 
-            // Top 5 IPRESS de procedencia de febriles
             const ulIpress = document.getElementById('listDengueIpress');
             const sortedIpress = Object.entries(ipressFebrilMap).sort((a, b) => b[1] - a[1]).slice(0, 5);
             ulIpress.innerHTML = '';
@@ -1868,7 +2140,6 @@
                 });
             }
 
-            // Daily curve (last N days sorted chronologically)
             const sortedDays = Object.values(dailyMap).sort((a, b) => a.date.localeCompare(b.date));
             const recentDays = (curveDays > 0) ? sortedDays.slice(-curveDays) : sortedDays;
             lastDengueExportData = sortedDays;
@@ -1887,7 +2158,6 @@
                 chartDengueDiario.update();
             }
 
-            // Curva Horaria de Febriles (00h a 23h) y detección automática de horas altas
             const totalConHora = hourlyTotal.reduce((acc, v) => acc + v, 0);
             const avgHourly = totalConHora / 24;
             const varianceHourly = hourlyTotal.reduce((acc, v) => acc + Math.pow(v - avgHourly, 2), 0) / 24;
@@ -1970,7 +2240,6 @@
                 chartDengueHorario.update();
             }
 
-            // Bloque debajo: Horas Punta para Seguimiento Exhaustivo de Febriles y Dengue
             const peakModeEl = document.getElementById('denguePeakMode');
             const peakMode = peakModeEl ? peakModeEl.value : 'TOP6';
             let peakSlice = [];
@@ -2191,7 +2460,6 @@
                 chartTotalHorario.update();
             }
 
-            // Bloque debajo: Horas Punta del Total de Atenciones por Prioridad
             const peakModeEl = document.getElementById('totalPeakMode');
             const peakMode = peakModeEl ? peakModeEl.value : 'TOP6';
             let peakSlice = [];
@@ -2288,7 +2556,574 @@
             XLSX.writeFile(wb, "Flujo_Horario_Total_Emergencias_Albrecht.xlsx");
         }
 
+        // ==================== LÓGICA DE HOSPITALIZACIÓN ====================
+        function normalizeHospOutcome(rawRes) {
+            const up = String(rawRes || '').toUpperCase().trim();
+            if (!up) return null;
+            if (up.includes('ALTA')) return 'ALTA';
+            if (up.includes('REFERENCIA')) return 'REFERENCIA';
+            if (up.includes('FALLECIMIENTO') || up.includes('DEFUNCION')) return 'FALLECIDO';
+            if (up.includes('RETIRO')) return 'RETIRO';
+            if (up.includes('CONTINUA') || up.includes('PRE ALTA')) return 'CONTINUA';
+            return 'CONTINUA';
+        }
 
+        function resolveCasName(casCode) {
+            const c = String(casCode || '').trim();
+            if (!c) return 'H.I ALBRECHT';
+            return CAS_CODE_TO_NAME[c] || `IPRESS ${c}`;
+        }
+
+        function collectHospRowsIntoMap(rows, fileTag = 'H') {
+            if (!rows || rows.length < 2) return;
+            const header = rows[0].map(c => String(c).toUpperCase().trim());
+
+            const idxActMed = header.findIndex(h => h === 'ACTMED' || h === 'ACTO_MED');
+            const idxServicio = header.findIndex(h => h === 'SERVICIO');
+            const idxFecAten = header.findIndex(h => h === 'FECATEN' || h === 'FECHA_ATEN');
+            const idxHorAten = header.findIndex(h => h === 'HORATEN' || h === 'HORA_ATEN');
+            const idxProf = header.findIndex(h => h === 'PROFESIONAL');
+            const idxDocPac = header.findIndex(h => h === 'DOC_PAC');
+            const idxPaciente = header.findIndex(h => h === 'PACIENTE');
+            const idxAnnos = header.findIndex(h => h === 'ANNOS');
+            const idxMeses = header.findIndex(h => h === 'MESES');
+            const idxDias = header.findIndex(h => h === 'DIAS');
+            const idxSexo = header.findIndex(h => h === 'SEXO');
+            const idxCodDx = header.findIndex(h => h === 'CODDX' || h === 'DIAGNOSTICO');
+            const idxDescDx = header.findIndex(h => h === 'DESCDX' || h === 'DESC_DIAGNOSTICO');
+            const idxTipoAten = header.findIndex(h => h === 'TIPOATENCION');
+            const idxResAten = header.findIndex(h => h === 'RESULTADOATENC' || h === 'RESULT_ATENCION');
+            const idxEst = header.findIndex(h => h === 'DESC_ADSCRIPCION');
+            const idxEstacion = header.findIndex(h => h === 'DESC_ESTACION');
+            const idxHab = header.findIndex(h => h === 'HABITACION');
+            const idxCama = header.findIndex(h => h === 'CAMA');
+            const idxUbicacion = header.findIndex(h => h === 'UBICACION');
+            const idxProc = header.findIndex(h => h === 'AREA_PROCEDENCIA');
+            const idxSec = header.findIndex(h => h === 'SECUENCIA_ATENCION');
+            const idxProbAlta = header.findIndex(h => h === 'FECPROBALTA');
+
+            if (idxServicio === -1 || idxPaciente === -1 || idxResAten === -1) return;
+
+            for (let i = 1; i < rows.length; i++) {
+                const r = rows[i];
+                if (!r || r.length < 10) continue;
+
+                const docPac = idxDocPac !== -1 ? String(r[idxDocPac] || '').trim() : '';
+                const paciente = idxPaciente !== -1 ? String(r[idxPaciente] || '').trim() : '';
+                const actMedRaw = idxActMed !== -1 ? String(r[idxActMed] || '').trim() : '';
+                const episodeKey = actMedRaw || `${docPac}_${paciente}_${fileTag}_${i}`;
+                if (!episodeKey || !paciente) continue;
+
+                const servicio = String(r[idxServicio] || 'SIN SERVICIO').trim().toUpperCase();
+                const tipoAtencion = idxTipoAten !== -1 ? String(r[idxTipoAten] || '').trim().toUpperCase() : 'VISITA HOSPITALARIA';
+                const resRaw = idxResAten !== -1 ? String(r[idxResAten] || '').trim().toUpperCase() : '';
+                const fecStr = idxFecAten !== -1 ? String(r[idxFecAten] || '').trim() : '';
+                const horStr = idxHorAten !== -1 ? String(r[idxHorAten] || '').trim() : '';
+                const dtObj = parseExcelDateTime(fecStr, horStr);
+                const ts = dtObj ? dtObj.getTime() : 0;
+                const secNum = idxSec !== -1 ? (parseInt(r[idxSec], 10) || 0) : 0;
+
+                const code = idxCodDx !== -1 ? String(r[idxCodDx] || '').trim() : '';
+                const desc = idxDescDx !== -1 ? String(r[idxDescDx] || '').trim() : '';
+                const diagLabel = code ? `${code} - ${desc}` : (desc || 'NO REGISTRADO');
+
+                const est = idxEst !== -1 && r[idxEst] ? String(r[idxEst]).trim() : 'H.I ALBRECHT';
+                const estacion = idxEstacion !== -1 ? String(r[idxEstacion] || '').trim() : '';
+                const hab = idxHab !== -1 ? String(r[idxHab] || '').trim() : '';
+                const cama = idxCama !== -1 ? String(r[idxCama] || '').trim() : '';
+                const ubicacion = idxUbicacion !== -1 ? String(r[idxUbicacion] || '').trim() : '';
+                const prof = idxProf !== -1 ? String(r[idxProf] || '').trim() : '';
+                const proc = idxProc !== -1 ? String(r[idxProc] || '').trim() : '';
+                const probAlta = idxProbAlta !== -1 ? String(r[idxProbAlta] || '').trim() : '';
+                const sexo = idxSexo !== -1 ? String(r[idxSexo] || '').trim() : '';
+                const annos = idxAnnos !== -1 ? (parseInt(r[idxAnnos], 10) || 0) : 0;
+                const meses = idxMeses !== -1 ? (parseInt(r[idxMeses], 10) || 0) : 0;
+                const dias = idxDias !== -1 ? (parseInt(r[idxDias], 10) || 0) : 0;
+                const edadTxt = annos > 0 ? `${annos}a` : (meses > 0 ? `${meses}m` : `${dias}d`);
+
+                let monthIdx = 0;
+                if (dtObj && !isNaN(dtObj.getTime())) {
+                    monthIdx = dtObj.getMonth();
+                } else if (fecStr.includes('/')) {
+                    const p = fecStr.split('/');
+                    if (p.length === 3) monthIdx = Math.max(0, Math.min(11, parseInt(p[1], 10) - 1));
+                }
+
+                const visitStamp = `${fecStr}_${horStr}_${secNum}`;
+                const outcome = normalizeHospOutcome(resRaw);
+                const isInterconsulta = tipoAtencion.includes('INTERCONSULTA') || !outcome;
+
+                if (!globalHospMap.has(episodeKey)) {
+                    globalHospMap.set(episodeKey, {
+                        actMed: episodeKey,
+                        docPac,
+                        paciente,
+                        edadTxt,
+                        sexo,
+                        est,
+                        servicio,
+                        estacion,
+                        hab,
+                        cama,
+                        ubicacion,
+                        proc,
+                        prof,
+                        diagLabel,
+                        firstDateStr: fecStr,
+                        firstHorStr: horStr,
+                        firstTs: ts,
+                        lastDateStr: fecStr,
+                        lastHorStr: horStr,
+                        lastTs: ts,
+                        lastSec: secNum,
+                        lastMonthIdx: monthIdx,
+                        monthsSet: new Set([monthIdx]),
+                        visitStamps: new Set([visitStamp]),
+                        outcome: outcome || 'CONTINUA',
+                        resRaw: resRaw || 'PACIENTE CONTINUA EN SERVICIO',
+                        probAlta,
+                        hasDirectVisit: !isInterconsulta,
+                        exactDays: null,
+                        inActiveCensus: false
+                    });
+                } else {
+                    const ep = globalHospMap.get(episodeKey);
+                    ep.monthsSet.add(monthIdx);
+                    ep.visitStamps.add(visitStamp);
+
+                    if (ts > 0 && (ep.firstTs === 0 || ts < ep.firstTs)) {
+                        ep.firstTs = ts;
+                        ep.firstDateStr = fecStr;
+                        ep.firstHorStr = horStr;
+                    }
+
+                    const isNewer = (ts > ep.lastTs) || (ts === ep.lastTs && secNum >= ep.lastSec);
+                    if (!isInterconsulta && (isNewer || !ep.hasDirectVisit)) {
+                        ep.hasDirectVisit = true;
+                        ep.lastTs = ts;
+                        ep.lastSec = secNum;
+                        ep.lastDateStr = fecStr;
+                        ep.lastHorStr = horStr;
+                        ep.lastMonthIdx = monthIdx;
+                        ep.servicio = servicio;
+                        if (estacion) ep.estacion = estacion;
+                        if (hab) ep.hab = hab;
+                        if (cama) ep.cama = cama;
+                        if (ubicacion) ep.ubicacion = ubicacion;
+                        if (prof) ep.prof = prof;
+                        if (diagLabel && diagLabel !== 'NO REGISTRADO') ep.diagLabel = diagLabel;
+                        ep.outcome = outcome;
+                        ep.resRaw = resRaw;
+                        if (probAlta) ep.probAlta = probAlta;
+                    } else if (isInterconsulta && isNewer && !ep.hasDirectVisit) {
+                        ep.lastTs = ts;
+                        ep.lastSec = secNum;
+                        ep.lastDateStr = fecStr;
+                        ep.lastMonthIdx = monthIdx;
+                    }
+                }
+            }
+        }
+
+        function collectHospCensusRowsIntoMap(rows, fileTag = 'C') {
+            if (!rows || rows.length < 2) return;
+            const header = rows[0].map(c => String(c).toUpperCase().trim());
+
+            const idxServIntern = header.findIndex(h => h === 'ULTSERVINTERN');
+            const idxServCama = header.findIndex(h => h === 'ULTSERVCAMA');
+            const idxFecIngr = header.findIndex(h => h === 'FEC_INGR');
+            const idxHorIngr = header.findIndex(h => h === 'HOR_INGR');
+            const idxDni = header.findIndex(h => h === 'DNI');
+            const idxPaciente = header.findIndex(h => h === 'PACIENTE');
+            const idxAnnos = header.findIndex(h => h === 'ANNOS');
+            const idxMeses = header.findIndex(h => h === 'MESES');
+            const idxDias = header.findIndex(h => h === 'DIAS');
+            const idxSexo = header.findIndex(h => h === 'SEXO');
+            const idxEstacion = header.findIndex(h => h === 'ULTESTACION');
+            const idxHab = header.findIndex(h => h === 'ULTHABITACION');
+            const idxCama = header.findIndex(h => h === 'ULTCAMA');
+            const idxCasAds = header.findIndex(h => h === 'CAS_ADSCRIPCION');
+            const idxCie = header.findIndex(h => h === 'CIE-10');
+            const idxDescCie = header.findIndex(h => h === 'DESC_CIE-10');
+            const idxActMed = header.findIndex(h => h === 'NUM_ACTMEDICO');
+            const idxFecActual = header.findIndex(h => h === 'FECHACTUAL');
+            const idxCantDias = header.findIndex(h => h === 'CANTDIASHOSP');
+            const idxFecVig = header.findIndex(h => h === 'FECVIGENCIA');
+
+            if (idxServIntern === -1 || idxPaciente === -1) return;
+
+            for (let i = 1; i < rows.length; i++) {
+                const r = rows[i];
+                if (!r || r.length < 10) continue;
+
+                const docPac = idxDni !== -1 ? String(r[idxDni] || '').trim() : '';
+                const paciente = idxPaciente !== -1 ? String(r[idxPaciente] || '').trim() : '';
+                const actMedRaw = idxActMed !== -1 ? String(r[idxActMed] || '').trim() : '';
+                const episodeKey = actMedRaw || `${docPac}_${paciente}_${fileTag}_${i}`;
+                if (!episodeKey || !paciente) continue;
+
+                const servicio = String(r[idxServIntern] || (idxServCama !== -1 ? r[idxServCama] : 'SIN SERVICIO')).trim().toUpperCase();
+                const fecIngr = idxFecIngr !== -1 ? String(r[idxFecIngr] || '').trim() : '';
+                const horIngr = idxHorIngr !== -1 ? String(r[idxHorIngr] || '').trim() : '';
+                const fecActual = idxFecActual !== -1 ? String(r[idxFecActual] || '').trim() : fecIngr;
+                const dtIngr = parseExcelDateTime(fecIngr, horIngr);
+                const dtActual = parseExcelDateTime(fecActual, '23:59');
+                const tsIngr = dtIngr ? dtIngr.getTime() : 0;
+                const tsActual = dtActual ? dtActual.getTime() : tsIngr;
+
+                const code = idxCie !== -1 ? String(r[idxCie] || '').trim() : '';
+                const desc = idxDescCie !== -1 ? String(r[idxDescCie] || '').trim() : '';
+                const diagLabel = code ? `${code} - ${desc || 'SIN DESCRIPCIÓN'}` : (desc || 'PENDIENTE DE CODIFICACIÓN');
+
+                const est = idxCasAds !== -1 ? resolveCasName(r[idxCasAds]) : 'H.I ALBRECHT';
+                const estacion = idxEstacion !== -1 ? String(r[idxEstacion] || '').trim() : '';
+                const hab = idxHab !== -1 ? String(r[idxHab] || '').trim() : '';
+                const cama = idxCama !== -1 ? String(r[idxCama] || '').trim() : '';
+                const sexo = idxSexo !== -1 ? String(r[idxSexo] || '').trim() : '';
+                const annos = idxAnnos !== -1 ? (parseInt(r[idxAnnos], 10) || 0) : 0;
+                const meses = idxMeses !== -1 ? (parseInt(r[idxMeses], 10) || 0) : 0;
+                const dias = idxDias !== -1 ? (parseInt(r[idxDias], 10) || 0) : 0;
+                const edadTxt = annos > 0 ? `${annos}a` : (meses > 0 ? `${meses}m` : `${dias}d`);
+                const cantDiasHosp = idxCantDias !== -1 ? (parseInt(r[idxCantDias], 10) || 1) : 1;
+                const fecVig = idxFecVig !== -1 ? String(r[idxFecVig] || '').trim() : '';
+
+                let monthIngr = 0;
+                if (dtIngr && !isNaN(dtIngr.getTime())) monthIngr = dtIngr.getMonth();
+                let monthActual = monthIngr;
+                if (dtActual && !isNaN(dtActual.getTime())) monthActual = dtActual.getMonth();
+
+                globalHospCensusMap.set(episodeKey, {
+                    actMed: episodeKey,
+                    docPac,
+                    paciente,
+                    edadTxt,
+                    sexo,
+                    est,
+                    servicio,
+                    estacion,
+                    hab,
+                    cama,
+                    ubicacion: '',
+                    proc: 'HOSPITALIZACION',
+                    prof: '',
+                    diagLabel,
+                    firstDateStr: fecIngr,
+                    firstHorStr: horIngr,
+                    firstTs: tsIngr,
+                    lastDateStr: fecActual,
+                    lastHorStr: '',
+                    lastTs: tsActual,
+                    lastMonthIdx: monthActual,
+                    monthsSet: new Set([monthIngr, monthActual]),
+                    exactDays: Math.max(1, cantDiasHosp),
+                    probAlta: fecVig
+                });
+            }
+        }
+
+        function finalizeHospMapToDashboard() {
+            const merged = new Map();
+
+            // 1. Cargar histórico de visitas hospitalarias
+            globalHospMap.forEach((ep, key) => {
+                merged.set(key, {
+                    ...ep,
+                    monthsSet: new Set(ep.monthsSet),
+                    visitStamps: new Set(ep.visitStamps)
+                });
+            });
+
+            // 2. Fusionar / sobrescribir estado activo con el Censo Nominal en Tiempo Real (PacientesHospUbicacion)
+            globalHospCensusMap.forEach((cen, key) => {
+                if (merged.has(key)) {
+                    const ep = merged.get(key);
+                    ep.inActiveCensus = true;
+                    ep.outcome = 'CONTINUA';
+                    ep.resRaw = 'EN CENSO ACTUAL (HOSPITALIZADO)';
+                    ep.servicio = cen.servicio || ep.servicio;
+                    if (cen.estacion) ep.estacion = cen.estacion;
+                    if (cen.hab) ep.hab = cen.hab;
+                    if (cen.cama) ep.cama = cen.cama;
+                    if (cen.est) ep.est = cen.est;
+                    if (cen.firstDateStr) {
+                        ep.firstDateStr = cen.firstDateStr;
+                        ep.firstTs = cen.firstTs;
+                    }
+                    if (cen.lastTs >= ep.lastTs) {
+                        ep.lastDateStr = cen.lastDateStr;
+                        ep.lastTs = cen.lastTs;
+                        ep.lastMonthIdx = cen.lastMonthIdx;
+                    }
+                    if (cen.diagLabel && cen.diagLabel !== 'PENDIENTE DE CODIFICACIÓN') {
+                        ep.diagLabel = cen.diagLabel;
+                    }
+                    ep.exactDays = cen.exactDays;
+                    cen.monthsSet.forEach(m => ep.monthsSet.add(m));
+                } else {
+                    merged.set(key, {
+                        ...cen,
+                        visitStamps: new Set(['CENSO_ACTUAL']),
+                        outcome: 'CONTINUA',
+                        resRaw: 'EN CENSO ACTUAL (HOSPITALIZADO)',
+                        inActiveCensus: true
+                    });
+                }
+            });
+
+            const list = Array.from(merged.values()).map(ep => {
+                let estanciaDias = ep.exactDays || 1;
+                if (!ep.exactDays && ep.firstTs > 0 && ep.lastTs >= ep.firstTs) {
+                    const diffDays = Math.floor((ep.lastTs - ep.firstTs) / (1000 * 60 * 60 * 24)) + 1;
+                    estanciaDias = Math.max(1, diffDays);
+                }
+                return {
+                    actMed: ep.actMed,
+                    docPac: ep.docPac,
+                    paciente: ep.paciente,
+                    edadTxt: ep.edadTxt,
+                    sexo: ep.sexo,
+                    est: ep.est,
+                    servicio: ep.servicio,
+                    estacion: ep.estacion,
+                    hab: ep.hab,
+                    cama: ep.cama,
+                    ubicacion: ep.ubicacion,
+                    proc: ep.proc,
+                    prof: ep.prof,
+                    diagLabel: ep.diagLabel,
+                    firstDateStr: ep.firstDateStr,
+                    lastDateStr: ep.lastDateStr,
+                    lastHorStr: ep.lastHorStr,
+                    lastTs: ep.lastTs,
+                    lastMonthIdx: ep.lastMonthIdx,
+                    monthsArr: Array.from(ep.monthsSet),
+                    visitasCount: ep.visitStamps ? ep.visitStamps.size : 1,
+                    estanciaDias,
+                    outcome: ep.outcome,
+                    resRaw: ep.resRaw,
+                    probAlta: ep.probAlta,
+                    inActiveCensus: !!ep.inActiveCensus
+                };
+            });
+            list.sort((a, b) => b.lastTs - a.lastTs);
+            hospEpisodesData = list;
+            return list.length;
+        }
+
+        function renderHospitalizacion() {
+            const activeIPRESS = getActiveIPRESS();
+            const mesVal = document.getElementById('filterMes').value;
+            const selServ = document.getElementById('filterHospServicio').value;
+            const selEstado = document.getElementById('filterHospEstado').value;
+            const searchPac = document.getElementById('hospPatientSearch').value.toLowerCase().trim();
+
+            const badgeMes = document.getElementById('lblHospPeriodoBadge');
+            if (badgeMes) {
+                badgeMes.innerText = mesVal === 'ALL' ? 'Consolidado Anual (Todos los meses)' : `Mes: ${MONTHS[parseInt(mesVal, 10)]}`;
+            }
+
+            const baseFiltered = hospEpisodesData.filter(ep => {
+                const matchEst = (activeIPRESS === 'ALL') || (ep.est === activeIPRESS);
+                const matchMes = (mesVal === 'ALL') || (ep.monthsArr && ep.monthsArr.includes(parseInt(mesVal, 10)));
+                const matchServ = (selServ === 'ALL') || (ep.servicio === selServ);
+                return matchEst && matchMes && matchServ;
+            });
+
+            let totalPac = baseFiltered.length;
+            let totalVisitas = 0;
+            let countContinua = 0;
+            let countAlta = 0;
+            let countRef = 0;
+            let countFallecido = 0;
+            let countRetiro = 0;
+            let sumEstancia = 0;
+            let sumEstanciaActivos = 0;
+
+            const servMap = {};
+
+            baseFiltered.forEach(ep => {
+                totalVisitas += ep.visitasCount || 1;
+                sumEstancia += ep.estanciaDias || 1;
+
+                if (!servMap[ep.servicio]) {
+                    servMap[ep.servicio] = { servicio: ep.servicio, CONTINUA: 0, ALTA: 0, REFERENCIA: 0, OTRO: 0, total: 0 };
+                }
+
+                if (ep.outcome === 'CONTINUA') {
+                    countContinua++;
+                    sumEstanciaActivos += ep.estanciaDias || 1;
+                    servMap[ep.servicio].CONTINUA++;
+                } else if (ep.outcome === 'ALTA') {
+                    countAlta++;
+                    servMap[ep.servicio].ALTA++;
+                } else if (ep.outcome === 'REFERENCIA') {
+                    countRef++;
+                    servMap[ep.servicio].REFERENCIA++;
+                } else {
+                    if (ep.outcome === 'FALLECIDO') countFallecido++;
+                    else countRetiro++;
+                    servMap[ep.servicio].OTRO++;
+                }
+                servMap[ep.servicio].total++;
+            });
+
+            const countOtros = countFallecido + countRetiro;
+            const pct = (v) => totalPac > 0 ? ((v / totalPac) * 100).toFixed(1) + '%' : '0.0%';
+
+            document.getElementById('kpiHospTotal').innerText = totalPac.toLocaleString('es-PE');
+            document.getElementById('kpiHospVisitas').innerText = `${totalVisitas.toLocaleString('es-PE')} registros`;
+            document.getElementById('kpiHospContinua').innerText = countContinua.toLocaleString('es-PE');
+            document.getElementById('kpiHospContinuaPct').innerText = pct(countContinua);
+            const promActivos = countContinua > 0 ? (sumEstanciaActivos / countContinua).toFixed(1) : '0.0';
+            document.getElementById('kpiHospEstanciaActivos').innerText = `Estancia prom. activos: ${promActivos}d`;
+
+            document.getElementById('kpiHospAlta').innerText = countAlta.toLocaleString('es-PE');
+            document.getElementById('kpiHospAltaPct').innerText = pct(countAlta);
+
+            document.getElementById('kpiHospRef').innerText = countRef.toLocaleString('es-PE');
+            document.getElementById('kpiHospRefPct').innerText = pct(countRef);
+
+            document.getElementById('kpiHospOtros').innerText = countOtros.toLocaleString('es-PE');
+            document.getElementById('kpiHospOtrosPct').innerText = pct(countOtros);
+            document.getElementById('kpiHospOtrosDetalle').innerText = `${countFallecido} fallecidos | ${countRetiro} retiro vol.`;
+
+            const promEstancia = totalPac > 0 ? (sumEstancia / totalPac).toFixed(1) : '0.0';
+            document.getElementById('lblHospEstanciaProm').innerText = `${promEstancia} días`;
+
+            const servList = Object.values(servMap).sort((a, b) => b.total - a.total);
+
+            if (chartHospServicios) {
+                chartHospServicios.data.labels = servList.map(s => s.servicio);
+                chartHospServicios.data.datasets[0].data = servList.map(s => s.CONTINUA);
+                chartHospServicios.data.datasets[1].data = servList.map(s => s.ALTA);
+                chartHospServicios.data.datasets[2].data = servList.map(s => s.REFERENCIA);
+                chartHospServicios.data.datasets[3].data = servList.map(s => s.OTRO);
+                chartHospServicios.update();
+            }
+
+            const tbodyServ = document.getElementById('tbodyHospServicios');
+            tbodyServ.innerHTML = '';
+            if (servList.length === 0) {
+                tbodyServ.innerHTML = '<tr><td colspan="5" class="text-center py-5 text-slate-400">Sin registros de hospitalización</td></tr>';
+            } else {
+                servList.forEach(s => {
+                    const tr = document.createElement('tr');
+                    tr.className = "hover:bg-teal-50/50 transition-colors";
+                    tr.innerHTML = `
+                        <td class="py-1.5 px-2 font-semibold text-slate-800 truncate max-w-[130px]" title="${s.servicio}">${s.servicio}</td>
+                        <td class="py-1.5 px-1.5 text-right font-bold text-emerald-700">${s.CONTINUA}</td>
+                        <td class="py-1.5 px-1.5 text-right font-semibold text-blue-700">${s.ALTA}</td>
+                        <td class="py-1.5 px-1.5 text-right font-semibold text-amber-700">${s.REFERENCIA}</td>
+                        <td class="py-1.5 px-2 text-right font-bold text-slate-900 bg-slate-50">${s.total}</td>
+                    `;
+                    tbodyServ.appendChild(tr);
+                });
+            }
+
+            const patientFiltered = baseFiltered.filter(ep => {
+                if (selEstado !== 'ALL') {
+                    if (selEstado === 'OTRO') {
+                        if (ep.outcome !== 'FALLECIDO' && ep.outcome !== 'RETIRO') return false;
+                    } else if (ep.outcome !== selEstado) {
+                        return false;
+                    }
+                }
+                if (searchPac) {
+                    const hay = `${ep.paciente} ${ep.docPac} ${ep.cama} ${ep.estacion} ${ep.diagLabel} ${ep.servicio}`.toLowerCase();
+                    if (!hay.includes(searchPac)) return false;
+                }
+                return true;
+            });
+
+            patientFiltered.sort((a, b) => {
+                const rank = (o) => o === 'CONTINUA' ? 0 : (o === 'REFERENCIA' ? 1 : (o === 'ALTA' ? 2 : 3));
+                if (rank(a.outcome) !== rank(b.outcome)) return rank(a.outcome) - rank(b.outcome);
+                return b.lastTs - a.lastTs;
+            });
+
+            lastHospExportData = patientFiltered;
+
+            const totalRows = patientFiltered.length;
+            const totalPages = Math.ceil(totalRows / hospPageSize) || 1;
+            if (hospCurrentPage > totalPages) hospCurrentPage = totalPages;
+
+            const start = (hospCurrentPage - 1) * hospPageSize;
+            const pageSlice = patientFiltered.slice(start, start + hospPageSize);
+
+            const tbodyPac = document.getElementById('tbodyHospPacientes');
+            tbodyPac.innerHTML = '';
+
+            if (pageSlice.length === 0) {
+                tbodyPac.innerHTML = '<tr><td colspan="7" class="text-center py-6 text-slate-400">No hay pacientes hospitalizados para los filtros seleccionados</td></tr>';
+            } else {
+                pageSlice.forEach(ep => {
+                    let badgeHtml = '';
+                    if (ep.outcome === 'CONTINUA') {
+                        badgeHtml = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">${ep.inActiveCensus ? 'CENSO ACTIVO' : 'EN SERVICIO'}</span>`;
+                    } else if (ep.outcome === 'ALTA') {
+                        badgeHtml = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-200">ALTA MÉDICA</span>`;
+                    } else if (ep.outcome === 'REFERENCIA') {
+                        badgeHtml = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-200">REFERIDO</span>`;
+                    } else if (ep.outcome === 'FALLECIDO') {
+                        badgeHtml = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200">FALLECIDO</span>`;
+                    } else {
+                        badgeHtml = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-800">RETIRO VOL.</span>`;
+                    }
+
+                    const camaTxt = [ep.estacion, ep.hab ? `Hab.${ep.hab}` : '', ep.cama ? `Cama ${ep.cama}` : ''].filter(Boolean).join(' · ') || '-';
+                    const fechasTxt = (ep.firstDateStr && ep.lastDateStr && ep.firstDateStr !== ep.lastDateStr)
+                        ? `${ep.firstDateStr} → ${ep.lastDateStr}`
+                        : (ep.firstDateStr || ep.lastDateStr || '-');
+
+                    const tr = document.createElement('tr');
+                    tr.className = "hover:bg-slate-50 transition-colors";
+                    tr.innerHTML = `
+                        <td class="py-2 px-3 font-semibold text-teal-900 whitespace-nowrap">${ep.servicio}</td>
+                        <td class="py-2 px-2.5 text-[11px] text-slate-600">${camaTxt}</td>
+                        <td class="py-2 px-3">
+                            <span class="font-bold text-slate-800 block">${ep.paciente}</span>
+                            <span class="text-[10px] text-slate-400">DNI: ${ep.docPac || '-'} · ${ep.edadTxt} (${ep.sexo || '-'})</span>
+                        </td>
+                        <td class="py-2 px-3 text-[11px] text-slate-700 max-w-[240px] truncate" title="${ep.diagLabel}">${ep.diagLabel}</td>
+                        <td class="py-2 px-2 text-center text-[11px] text-slate-600 whitespace-nowrap">${fechasTxt}</td>
+                        <td class="py-2 px-2 text-center font-bold text-slate-800">${ep.estanciaDias}d</td>
+                        <td class="py-2 px-3 text-center whitespace-nowrap">${badgeHtml}</td>
+                    `;
+                    tbodyPac.appendChild(tr);
+                });
+            }
+
+            document.getElementById('hospPageInfo').innerText = `Mostrando ${totalRows === 0 ? 0 : start + 1} - ${Math.min(start + hospPageSize, totalRows)} de ${totalRows} pacientes hospitalizados`;
+            document.getElementById('btnHospPrev').disabled = hospCurrentPage === 1;
+            document.getElementById('btnHospNext').disabled = hospCurrentPage >= totalPages;
+        }
+
+        function exportHospToExcel() {
+            if (!lastHospExportData || lastHospExportData.length === 0) {
+                alert("No hay datos de hospitalización para exportar.");
+                return;
+            }
+            const wb = XLSX.utils.book_new();
+            const wsData = [
+                ["ACTO MÉDICO", "SERVICIO", "ESTACIÓN", "HABITACIÓN", "CAMA", "DNI PACIENTE", "PACIENTE", "EDAD", "SEXO", "IPRESS ADSCRIPCIÓN", "PROCEDENCIA", "DIAGNÓSTICO PRINCIPAL", "FECHA INGRESO", "ÚLTIMO CONTROL", "DÍAS ESTANCIA", "ESTADO ACTUAL", "MÉDICO / OBSTETRA"]
+            ];
+            lastHospExportData.forEach(ep => {
+                wsData.push([
+                    ep.actMed, ep.servicio, ep.estacion, ep.hab, ep.cama, ep.docPac, ep.paciente,
+                    ep.edadTxt, ep.sexo, ep.est, ep.proc, ep.diagLabel, ep.firstDateStr,
+                    ep.lastDateStr, ep.estanciaDias, ep.resRaw, ep.prof
+                ]);
+            });
+            const ws = XLSX.utils.aoa_to_sheet(wsData);
+            ws['!cols'] = [
+                { wch: 12 }, { wch: 22 }, { wch: 22 }, { wch: 10 }, { wch: 10 }, { wch: 14 },
+                { wch: 32 }, { wch: 8 }, { wch: 6 }, { wch: 24 }, { wch: 18 }, { wch: 44 },
+                { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 28 }, { wch: 32 }
+            ];
+            XLSX.utils.book_append_sheet(wb, ws, "Censo_Hospitalizacion");
+            XLSX.writeFile(wb, "Censo_Hospitalizacion_Egresos_Albrecht.xlsx");
+        }
+        // ==================== FIN LÓGICA DE HOSPITALIZACIÓN ====================
 
         function updateDashboard() {
             const filtered = getFilteredData();
@@ -2364,11 +3199,13 @@
 
             updateCharts(monthlyTotals, estMap, topicMap, docMap, topDiagsList, total);
             currentPage = 1;
+            hospCurrentPage = 1;
             renderTable();
             renderEvalTable();
             renderTurnoStats();
             renderDengueRadar();
             renderTotalHourlyFlow();
+            renderHospitalizacion();
         }
 
         function initCharts() {
@@ -2845,6 +3682,72 @@
                     }
                 }
             });
+
+            const ctxHospServicios = document.getElementById('chartHospServicios').getContext('2d');
+            chartHospServicios = new Chart(ctxHospServicios, {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: 'Continúan en Servicio',
+                            data: [],
+                            backgroundColor: '#10b981',
+                            borderRadius: 4,
+                            stack: 'hospStack'
+                        },
+                        {
+                            label: 'Alta Médica',
+                            data: [],
+                            backgroundColor: '#2563eb',
+                            borderRadius: 4,
+                            stack: 'hospStack'
+                        },
+                        {
+                            label: 'Referidos',
+                            data: [],
+                            backgroundColor: '#f59e0b',
+                            borderRadius: 4,
+                            stack: 'hospStack'
+                        },
+                        {
+                            label: 'Fallecido / Retiro',
+                            data: [],
+                            backgroundColor: '#e11d48',
+                            borderRadius: 4,
+                            stack: 'hospStack'
+                        }
+                    ]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: { padding: { right: 38 } },
+                    plugins: {
+                        legend: { position: 'top', labels: { boxWidth: 11, font: { size: 10 } } },
+                        datalabels: {
+                            display: (ctx) => {
+                                if (ctx.datasetIndex !== 3) return false;
+                                const s = [0, 1, 2, 3].reduce((acc, idx) => acc + (ctx.chart.data.datasets[idx].data[ctx.dataIndex] || 0), 0);
+                                return s > 0;
+                            },
+                            anchor: 'end',
+                            align: 'right',
+                            offset: 4,
+                            color: '#134e4a',
+                            font: { weight: 'bold', size: 10 },
+                            formatter: (val, ctx) => {
+                                return [0, 1, 2, 3].reduce((acc, idx) => acc + (ctx.chart.data.datasets[idx].data[ctx.dataIndex] || 0), 0).toLocaleString('es-PE');
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { stacked: true, beginAtZero: true, ticks: { precision: 0 } },
+                        y: { stacked: true, ticks: { font: { size: 10, weight: 'bold' } } }
+                    }
+                }
+            });
         }
 
         function updateCharts(monthlyTotals, estMap, topicMap, docMap, topDiagsList, grandTotal) {
@@ -2954,6 +3857,12 @@
             document.getElementById('tableSearch').value = '';
             const tSearch = document.getElementById('turnoDiagSearch');
             if (tSearch) tSearch.value = '';
+            const hServ = document.getElementById('filterHospServicio');
+            if (hServ) hServ.value = 'ALL';
+            const hEst = document.getElementById('filterHospEstado');
+            if (hEst) hEst.value = 'ALL';
+            const hPacSearch = document.getElementById('hospPatientSearch');
+            if (hPacSearch) hPacSearch.value = '';
             updateDashboard();
         }
 
@@ -2994,31 +3903,77 @@
             return isNaN(parsed.getTime()) ? null : parsed;
         }
 
+        function detectTxtFileType(firstLineUpper) {
+            if (firstLineUpper.includes('ULTSERVINTERN') && firstLineUpper.includes('CANTDIASHOSP')) return 'HOSP_CENSUS';
+            if (firstLineUpper.includes('RESULTADOATENC') && firstLineUpper.includes('SERVICIO') && firstLineUpper.includes('PACIENTE')) return 'HOSP_VISITS';
+            return 'EMERG';
+        }
+
         async function handleManualFileUpload(e) {
-            const files = e.target.files;
-            if (!files || files.length === 0) return;
-            const file = files[0];
-            const reader = new FileReader();
-            reader.onload = function(evt) {
-                const content = evt.target.result;
+            const files = Array.from(e.target.files || []);
+            if (files.length === 0) return;
+
+            const readFileText = (file) => new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = (evt) => resolve({ name: file.name, content: evt.target.result });
+                reader.readAsText(file, 'latin1');
+            });
+
+            const loaded = await Promise.all(files.map(readFileText));
+            let hasEmerg = false;
+            let hasHospVisits = false;
+            let hasHospCensus = false;
+
+            loaded.forEach(({ content }) => {
                 const lines = content.split(/\r\n|\n/);
-                if (lines.length > 1) {
-                    let delim = '|';
-                    if (lines[0].includes('|')) delim = '|';
-                    else if (lines[0].includes(';')) delim = ';';
-                    else if (lines[0].includes(',')) delim = ',';
-                    const rows = lines.map(line => line.split(delim).map(c => c.trim()));
-                    currentData = [];
-                    rawRecordsData = [];
-                    globalMapaActos.clear();
-                    collectRowsIntoActoMap(rows, 'LOCAL');
-                    const n = finalizeActoMapToDashboard();
-                    populateFilters();
-                    updateDashboard();
-                    alert(`Archivo de prueba cargado: ${n.toLocaleString('es-PE')} atenciones.`);
+                if (lines.length <= 1) return;
+                const fType = detectTxtFileType(lines[0].toUpperCase());
+                if (fType === 'HOSP_CENSUS') hasHospCensus = true;
+                else if (fType === 'HOSP_VISITS') hasHospVisits = true;
+                else hasEmerg = true;
+            });
+
+            if (hasEmerg) {
+                currentData = [];
+                rawRecordsData = [];
+                globalMapaActos.clear();
+            }
+            if (hasHospVisits) {
+                globalHospMap.clear();
+            }
+            if (hasHospCensus) {
+                globalHospCensusMap.clear();
+            }
+
+            loaded.forEach(({ content }, idx) => {
+                const lines = content.split(/\r\n|\n/);
+                if (lines.length <= 1) return;
+                const rows = parseDelimitedLines(lines);
+                const fType = detectTxtFileType(lines[0].toUpperCase());
+                if (fType === 'HOSP_CENSUS') {
+                    collectHospCensusRowsIntoMap(rows, `CLOCAL_${idx}`);
+                } else if (fType === 'HOSP_VISITS') {
+                    collectHospRowsIntoMap(rows, `HLOCAL_${idx}`);
+                } else {
+                    collectRowsIntoActoMap(rows, `LOCAL_${idx}`);
                 }
-            };
-            reader.readAsText(file, 'latin1');
+            });
+
+            let msgs = [];
+            if (hasEmerg) {
+                const n = finalizeActoMapToDashboard();
+                msgs.push(`Emergencias: ${n.toLocaleString('es-PE')} atenciones`);
+            }
+            if (hasHospVisits || hasHospCensus) {
+                const hCount = finalizeHospMapToDashboard();
+                populateHospFilters();
+                msgs.push(`Hospitalización consolidada: ${hCount.toLocaleString('es-PE')} pacientes únicos (${globalHospCensusMap.size} en censo activo actual)`);
+            }
+
+            populateFilters();
+            updateDashboard();
+            e.target.value = '';
+            alert(`Carga completada:\n• ${msgs.join('\n• ')}`);
         }
 
         function collectRowsIntoActoMap(rows, fileTag = 'F') {
