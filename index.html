@@ -377,6 +377,10 @@
                             <option value="90">Curva Últimos 90 Días</option>
                             <option value="ALL">Curva Todo el Año (Ene - Dic)</option>
                         </select>
+                        <button id="btnExportDengueAuditoria" title="Exportar padrón depurado de pacientes febriles sospechosos sin diagnóstico A97.x y ranking de médicos" class="px-3 py-1.5 text-xs bg-rose-500 hover:bg-rose-400 text-white font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow">
+                            <i data-lucide="user-search" class="w-3.5 h-3.5"></i>
+                            <span>Excel Sospechosos Sin A97 + Médicos</span>
+                        </button>
                         <button id="btnExportDengue" class="px-3 py-1.5 text-xs bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow">
                             <i data-lucide="download" class="w-3.5 h-3.5"></i>
                             <span>Reporte Dengue Excel</span>
@@ -416,14 +420,14 @@
 
                     <div class="bg-white p-3.5 rounded-xl border border-indigo-200 shadow-sm">
                         <div class="flex items-center justify-between">
-                            <span class="text-[11px] font-bold text-indigo-800 uppercase">Síntomas Compatibles con Dengue</span>
-                            <span class="p-1.5 bg-indigo-100 text-indigo-700 rounded-lg"><i data-lucide="activity" class="w-4 h-4"></i></span>
+                            <span class="text-[11px] font-bold text-indigo-800 uppercase">Sospechosos Sin Codificar A97</span>
+                            <span class="p-1.5 bg-indigo-100 text-indigo-700 rounded-lg"><i data-lucide="user-search" class="w-4 h-4"></i></span>
                         </div>
                         <div class="mt-1.5 flex items-baseline gap-2">
                             <h4 id="kpiDengueSatelites" class="text-2xl font-bold text-indigo-950">0</h4>
-                            <span class="text-xs text-slate-500">atenciones</span>
+                            <span id="kpiDengueSatelitesPct" class="text-xs font-semibold text-indigo-700">0.0% febriles</span>
                         </div>
-                        <p class="text-[11px] text-slate-500 mt-1">R53 Fatiga + R51 Cefalea + R10.4 Abd.</p>
+                        <p id="kpiDengueSatelitesDetalle" class="text-[11px] text-slate-600 mt-1">Alta sospecha: 0 | Fiebre aislada: 0</p>
                     </div>
 
                     <div class="bg-white p-3.5 rounded-xl border border-red-300 bg-red-50/40 shadow-sm">
@@ -1233,7 +1237,7 @@
         let activeUser = null;
 
         const DB_NAME = 'AlbrechtEmergenciasDB';
-        const DB_VERSION = 14;
+        const DB_VERSION = 17;
 
         function openIndexedDB() {
             return new Promise((resolve, reject) => {
@@ -1389,6 +1393,7 @@
             document.getElementById('dengueCurveDays').addEventListener('change', renderDengueRadar);
             document.getElementById('denguePeakMode').addEventListener('change', renderDengueRadar);
             document.getElementById('btnExportDengue').addEventListener('click', exportDengueToExcel);
+            document.getElementById('btnExportDengueAuditoria').addEventListener('click', exportDengueAuditoriaToExcel);
             document.getElementById('totalPeakMode').addEventListener('change', renderTotalHourlyFlow);
             document.getElementById('btnExportTotalHorario').addEventListener('click', exportTotalHourlyToExcel);
             document.getElementById('filterHospServicio').addEventListener('change', () => { hospCurrentPage = 1; renderHospitalizacion(); });
@@ -2033,7 +2038,8 @@
             let countA971 = 0;
             let countA97Otros = 0;
             let countR509 = 0;
-            let countSatelites = 0;
+            let countAltaSospechaSinA97 = 0;
+            let countFiebreAisladaSinA97 = 0;
             let countCriticos = 0;
 
             const ipressFebrilMap = {};
@@ -2091,7 +2097,12 @@
                     else countA97Otros++;
                 }
                 else if (cat === 'R509') countR509++;
-                else if (cat === 'SATELITE') countSatelites++;
+
+                const suspectInfo = classifySuspectDengueNoA97(r);
+                if (suspectInfo) {
+                    if (suspectInfo.hasCompat) countAltaSospechaSinA97++;
+                    else countFiebreAisladaSinA97++;
+                }
 
                 if (cat === 'A97' || cat === 'R509') {
                     const estName = r.est || 'NO ESPECIFICADO';
@@ -2118,7 +2129,9 @@
             });
 
             const totalVigilancia = countA97 + countR509;
+            const totalSospechososSinA97 = countAltaSospechaSinA97 + countFiebreAisladaSinA97;
             const pctGlobal = totalEvaluados > 0 ? ((totalVigilancia / totalEvaluados) * 100).toFixed(1) : '0.0';
+            const pctSosp = totalVigilancia > 0 ? ((totalSospechososSinA97 / totalVigilancia) * 100).toFixed(1) : '0.0';
             const pctCrit = totalVigilancia > 0 ? ((countCriticos / totalVigilancia) * 100).toFixed(1) : '0.0';
 
             document.getElementById('kpiDengueTotalVigilancia').innerText = totalVigilancia.toLocaleString('es-PE');
@@ -2129,7 +2142,9 @@
             document.getElementById('kpiDengueConSignos').innerText = `Con alarma (A97.1): ${countA971.toLocaleString('es-PE')}`;
             const ratioTxt = countA97 > 0 ? `Ratio R50.9/A97: ${(countR509 / countA97).toFixed(1)}x` : `Sin A97 registrados`;
             document.getElementById('kpiDengueSubregistro').innerText = `Grave/No esp.: ${countA97Otros.toLocaleString('es-PE')} | ${ratioTxt}`;
-            document.getElementById('kpiDengueSatelites').innerText = countSatelites.toLocaleString('es-PE');
+            document.getElementById('kpiDengueSatelites').innerText = totalSospechososSinA97.toLocaleString('es-PE');
+            document.getElementById('kpiDengueSatelitesPct').innerText = `${pctSosp}% febriles`;
+            document.getElementById('kpiDengueSatelitesDetalle').innerText = `Alta sospecha: ${countAltaSospechaSinA97.toLocaleString('es-PE')} | Fiebre aislada: ${countFiebreAisladaSinA97.toLocaleString('es-PE')}`;
             document.getElementById('kpiDengueCriticos').innerText = countCriticos.toLocaleString('es-PE');
             document.getElementById('kpiDengueCriticosPct').innerText = `${pctCrit}% de febriles`;
 
@@ -2368,6 +2383,203 @@
             }
 
             XLSX.writeFile(wb, "Sala_Situacional_Dengue_Febriles_Albrecht.xlsx");
+        }
+
+        // Criterio epidemiológico estricto:
+        // 1. Exige fiebre (R50.x) codificada en el acto médico y ausencia de diagnóstico Dengue (A97.x).
+        // 2. Excluye actos que ya tienen un foco infeccioso/orgánico distinto explicado (ej. J00 resfriado, J02.9 faringitis, A09 diarrea aguda, N39.0 ITU, B08.4 boca-mano-pie, L03 celulitis, K80 colelitiasis, etc.).
+        function classifySuspectDengueNoA97(r) {
+            const codes = (r.allCodes && r.allCodes.length > 0)
+                ? r.allCodes
+                : [String(r.diagLabel || '').split('-')[0].trim().toUpperCase()];
+
+            const hasA97 = codes.some(c => c.startsWith('A97'));
+            if (hasA97) return null; // Ya codificado como Dengue
+
+            const hasFever = codes.some(c => c.startsWith('R50'));
+            if (!hasFever) return null; // Sin fiebre no cumple definición de caso sospechoso de dengue
+
+            // Verificar si existe algún código diagnóstico distinto a fiebre (R50) y a síntomas compatibles con dengue
+            const compatibleRegex = /^(R50|R53|R51|R10|R11|R21|M79\.1|M791|M25\.5|M255)/;
+            const otherFocalCodes = codes.filter(c => c && c !== 'NO REGISTRADO' && !compatibleRegex.test(c));
+            if (otherFocalCodes.length > 0) {
+                return null; // Tiene otro diagnóstico focal claro (resfriado J00, faringitis J02.9, ITU N39.0, EDA A09, etc.)
+            }
+
+            const compatList = [];
+            codes.forEach(c => {
+                if (c.startsWith('R53')) compatList.push('R53 Malestar/Fatiga');
+                else if (c.startsWith('R51')) compatList.push('R51 Cefalea');
+                else if (c.startsWith('R10')) compatList.push(`${c} Dolor Abdominal`);
+                else if (c === 'M79.1' || c === 'M791') compatList.push('M79.1 Mialgia');
+                else if (c.startsWith('M25.5') || c.startsWith('M255')) compatList.push('M25.5 Artralgia');
+                else if (c.startsWith('R11')) compatList.push('R11 Náuseas/Vómitos');
+                else if (c.startsWith('R21')) compatList.push('R21 Exantema/Erupción');
+            });
+
+            const hasCompat = compatList.length > 0;
+            const nivel = hasCompat
+                ? 'ALTA SOSPECHA (Fiebre R50.9 + Síntoma Compatible sin foco)'
+                : 'SOSPECHA FEBRIL INDIFERENCIADA (Fiebre R50.9 aislada sin foco)';
+
+            return {
+                nivel,
+                hasFever: true,
+                hasCompat,
+                sintomasCompatibles: hasCompat ? [...new Set(compatList)].join(', ') : 'Fiebre R50.9 aislada (sin foco infeccioso)'
+            };
+        }
+
+        function exportDengueAuditoriaToExcel() {
+            if (!rawRecordsData || rawRecordsData.length === 0) {
+                alert("No hay registros cargados para generar la auditoría.");
+                return;
+            }
+
+            const activeIPRESS = getActiveIPRESS();
+            const selectTopic = document.getElementById('filterTopico').value;
+            const mesVal = document.getElementById('filterMes').value;
+            const turnoVal = document.getElementById('filterTurno').value;
+
+            const suspectRows = [];
+            const doctorStats = {};
+
+            rawRecordsData.forEach(r => {
+                const matchEst = (activeIPRESS === 'ALL') || (r.est === activeIPRESS);
+                const matchTop = (selectTopic === 'ALL') || (r.topic === selectTopic);
+                const matchMes = (mesVal === 'ALL') || (r.monthIdx === parseInt(mesVal, 10));
+                const rTurno = getRecordTurno(r);
+                const matchTurno = (turnoVal === 'ALL') || (rTurno === turnoVal);
+
+                if (!matchEst || !matchTop || !matchMes || !matchTurno) return;
+
+                const docName = r.doctor || 'MÉDICO NO REGISTRADO';
+                if (!doctorStats[docName]) {
+                    doctorStats[docName] = {
+                        doctor: docName,
+                        totalAtenciones: 0,
+                        confirmadosA97: 0,
+                        altaSospechaSinA97: 0,
+                        soloFiebreR509SinA97: 0
+                    };
+                }
+                doctorStats[docName].totalAtenciones++;
+
+                const codes = (r.allCodes && r.allCodes.length > 0)
+                    ? r.allCodes
+                    : [String(r.diagLabel || '').split('-')[0].trim().toUpperCase()];
+                if (codes.some(c => c.startsWith('A97'))) {
+                    doctorStats[docName].confirmadosA97++;
+                    return;
+                }
+
+                const suspectInfo = classifySuspectDengueNoA97(r);
+                if (!suspectInfo) return;
+
+                if (suspectInfo.hasCompat) doctorStats[docName].altaSospechaSinA97++;
+                else doctorStats[docName].soloFiebreR509SinA97++;
+
+                const diagsTexto = (r.allDiags && r.allDiags.length > 0) ? r.allDiags.join(' | ') : (r.diagLabel || '-');
+                suspectRows.push({
+                    actoMed: r.actoMed || '-',
+                    docPac: r.docPac || '-',
+                    paciente: r.paciente || 'NO REGISTRADO EN TXT',
+                    edadTxt: r.edadTxt || '-',
+                    sexo: r.sexo || '-',
+                    fecha: r.fechaStr || r.dateYMD || '-',
+                    hora: r.horaStr || '-',
+                    turno: rTurno,
+                    topic: r.topic || '-',
+                    est: r.est || '-',
+                    prio: r.prio || '-',
+                    nivel: suspectInfo.nivel,
+                    sintomasCompatibles: suspectInfo.sintomasCompatibles,
+                    diagsTexto,
+                    resultAtencion: r.resultAtencion || '-',
+                    doctor: docName,
+                    rankOrder: suspectInfo.hasCompat ? 1 : 2,
+                    timeKey: r.timeKey || 0
+                });
+            });
+
+            if (suspectRows.length === 0) {
+                alert("No se encontraron pacientes febriles indiferenciados sin diagnóstico A97.x para los filtros seleccionados.");
+                return;
+            }
+
+            // Ordenar por nivel de sospecha (Alta sospecha primero) y fecha más reciente
+            suspectRows.sort((a, b) => {
+                if (a.rankOrder !== b.rankOrder) return a.rankOrder - b.rankOrder;
+                return b.timeKey - a.timeKey;
+            });
+
+            const wb = XLSX.utils.book_new();
+
+            // Hoja 1: Padrón Nominal Depurado de Febriles Indiferenciados sin Diagnóstico A97
+            const wsPatientsData = [
+                [
+                    "N°", "NIVEL DE SOSPECHA CLÍNICA", "ACTO MÉDICO", "DNI PACIENTE", "APELLIDOS Y NOMBRES DEL PACIENTE",
+                    "EDAD", "SEXO", "FECHA ATENCIÓN", "HORA", "TURNO", "TÓPICO", "PRIORIDAD",
+                    "IPRESS ADSCRIPCIÓN", "SÍNTOMAS COMPATIBLES DETECTADOS", "TODOS LOS DIAGNÓSTICOS CIE-10 REGISTRADOS",
+                    "DESTINO / RESULTADO ATENCIÓN", "MÉDICO QUE ATENDIÓ"
+                ]
+            ];
+
+            suspectRows.forEach((p, idx) => {
+                wsPatientsData.push([
+                    idx + 1, p.nivel, p.actoMed, p.docPac, p.paciente,
+                    p.edadTxt, p.sexo, p.fecha, p.hora, p.turno, p.topic, p.prio,
+                    p.est, p.sintomasCompatibles, p.diagsTexto, p.resultAtencion, p.doctor
+                ]);
+            });
+
+            const wsPatients = XLSX.utils.aoa_to_sheet(wsPatientsData);
+            wsPatients['!cols'] = [
+                { wch: 6 }, { wch: 46 }, { wch: 13 }, { wch: 13 }, { wch: 34 },
+                { wch: 8 }, { wch: 7 }, { wch: 14 }, { wch: 10 }, { wch: 11 }, { wch: 18 }, { wch: 10 },
+                { wch: 24 }, { wch: 34 }, { wch: 52 }, { wch: 24 }, { wch: 34 }
+            ];
+            XLSX.utils.book_append_sheet(wb, wsPatients, "Sospechosos_Sin_A97");
+
+            // Hoja 2: Ranking de Médicos por Subregistro de Síndromes Febriles Indiferenciados
+            const docRanking = Object.values(doctorStats)
+                .map(d => {
+                    const totalSinA97 = d.altaSospechaSinA97 + d.soloFiebreR509SinA97;
+                    const universoFebrilIndif = d.confirmadosA97 + totalSinA97;
+                    const pctSinCodificar = universoFebrilIndif > 0
+                        ? ((totalSinA97 / universoFebrilIndif) * 100).toFixed(1) + '%'
+                        : '0.0%';
+                    return { ...d, totalSinA97, universoFebrilIndif, pctSinCodificar };
+                })
+                .filter(d => d.totalSinA97 > 0)
+                .sort((a, b) => b.totalSinA97 - a.totalSinA97);
+
+            const wsDoctorsData = [
+                [
+                    "RANKING", "MÉDICO / PROFESIONAL", "TOTAL ATENCIONES EMERGENCIA",
+                    "DIAGNOSTICADOS DENGUE (A97.x)", "ALTA SOSPECHA SIN A97 (Fiebre + Síntoma)",
+                    "FIEBRE R50.9 AISLADA SIN A97",
+                    "TOTAL FEBRILES SIN DIAGNÓSTICO A97", "% FEBRILES SIN CODIFICAR COMO DENGUE"
+                ]
+            ];
+
+            docRanking.forEach((d, idx) => {
+                wsDoctorsData.push([
+                    idx + 1, d.doctor, d.totalAtenciones, d.confirmadosA97,
+                    d.altaSospechaSinA97, d.soloFiebreR509SinA97,
+                    d.totalSinA97, d.pctSinCodificar
+                ]);
+            });
+
+            const wsDoctors = XLSX.utils.aoa_to_sheet(wsDoctorsData);
+            wsDoctors['!cols'] = [
+                { wch: 10 }, { wch: 36 }, { wch: 24 }, { wch: 26 },
+                { wch: 34 }, { wch: 26 }, { wch: 30 }, { wch: 32 }
+            ];
+            XLSX.utils.book_append_sheet(wb, wsDoctors, "Ranking_Medicos_Auditoria");
+
+            const mesLabel = mesVal === 'ALL' ? 'Anual' : MONTHS[parseInt(mesVal, 10)];
+            XLSX.writeFile(wb, `Auditoria_Sospechosos_Dengue_Sin_A97_${mesLabel}.xlsx`);
         }
 
         function renderTotalHourlyFlow() {
@@ -4055,6 +4267,14 @@
             let idxRegAdm = headerRow.findIndex(h => h === 'FECHOREGADM');
             let idxResult = headerRow.findIndex(h => h === 'RESULT_ATENCION');
 
+            // Campos nominales del paciente (para auditoría Excel)
+            let idxDocPac = headerRow.findIndex(h => h === 'DOC_PAC' || h === 'DNI' || h === 'NUM_DOC' || h === 'DOCUMENTO');
+            let idxPaciente = headerRow.findIndex(h => h === 'PACIENTE' || h === 'NOM_PACIENTE' || h === 'APELLIDOS_NOMBRES');
+            let idxAnnos = headerRow.findIndex(h => h === 'ANNOS' || h === 'EDAD');
+            let idxMeses = headerRow.findIndex(h => h === 'MESES');
+            let idxDias = headerRow.findIndex(h => h === 'DIAS');
+            let idxSexo = headerRow.findIndex(h => h === 'SEXO');
+
             if (idxEst === -1 || idxTopico === -1) return;
 
             const prioDiag = (lbl) => {
@@ -4074,7 +4294,8 @@
                 if (!r || !r[idxEst]) continue;
 
                 const actoMed = idxActoMed !== -1 && r[idxActoMed] ? String(r[idxActoMed]).trim() : `${fileTag}_FILA_${i}`;
-                const resultAtencion = idxResult !== -1 && r[idxResult] ? String(r[idxResult]).trim().toUpperCase() : '';
+                const resultAtencionRaw = idxResult !== -1 && r[idxResult] ? String(r[idxResult]).trim() : '';
+                const resultAtencion = resultAtencionRaw.toUpperCase();
                 if (resultAtencion.includes('RETIRO VOLUNTARIO') || resultAtencion === '') continue;
 
                 const est = String(r[idxEst]).trim();
@@ -4082,7 +4303,15 @@
                 const topic = CODE_TO_TOPIC[rawTopic] || rawTopic;
                 const doctor = idxDoctor !== -1 && r[idxDoctor] ? String(r[idxDoctor]).trim() : 'MÉDICO NO REGISTRADO';
 
-                const code = idxCodeDiag !== -1 && r[idxCodeDiag] ? String(r[idxCodeDiag]).trim() : '';
+                const docPac = idxDocPac !== -1 && r[idxDocPac] ? String(r[idxDocPac]).trim() : '';
+                const paciente = idxPaciente !== -1 && r[idxPaciente] ? String(r[idxPaciente]).trim() : '';
+                const sexo = idxSexo !== -1 && r[idxSexo] ? String(r[idxSexo]).trim() : '';
+                const annos = idxAnnos !== -1 ? (parseInt(r[idxAnnos], 10) || 0) : 0;
+                const meses = idxMeses !== -1 ? (parseInt(r[idxMeses], 10) || 0) : 0;
+                const dias = idxDias !== -1 ? (parseInt(r[idxDias], 10) || 0) : 0;
+                const edadTxt = annos > 0 ? `${annos}a` : (meses > 0 ? `${meses}m` : (dias > 0 ? `${dias}d` : '-'));
+
+                const code = idxCodeDiag !== -1 && r[idxCodeDiag] ? String(r[idxCodeDiag]).trim().toUpperCase() : '';
                 const desc = idxDescDiag !== -1 && r[idxDescDiag] ? String(r[idxDescDiag]).trim() : 'NO REGISTRADO';
                 const diagLabel = code ? `${code} - ${desc}` : desc;
 
@@ -4116,9 +4345,11 @@
 
                 let calcDiff = 0;
                 let dtAtenObj = null;
+                const fechaStr = idxFechaAten !== -1 && r[idxFechaAten] ? String(r[idxFechaAten]).trim().split(' ')[0] : '';
+                const horaStr = idxHoraAten !== -1 && r[idxHoraAten] ? String(r[idxHoraAten]).trim() : '';
 
                 if (idxFechaAten !== -1 && r[idxFechaAten]) {
-                    dtAtenObj = parseExcelDateTime(r[idxFechaAten], idxHoraAten !== -1 ? r[idxHoraAten] : '');
+                    dtAtenObj = parseExcelDateTime(r[idxFechaAten], horaStr);
                 }
                 if (!dtAtenObj && idxRegAdm !== -1 && r[idxRegAdm]) {
                     dtAtenObj = parseExcelDateTime(r[idxRegAdm]);
@@ -4140,13 +4371,12 @@
 
                 let turno = 'SIN HORA';
                 let hourNum = null;
-                if (idxHoraAten !== -1 && r[idxHoraAten]) {
-                    const hStr = String(r[idxHoraAten]).trim();
-                    const hMatch = hStr.match(/^(\d{1,2})/);
+                if (horaStr) {
+                    const hMatch = horaStr.match(/^(\d{1,2})/);
                     if (hMatch) {
                         let hNum = parseInt(hMatch[1], 10);
-                        if (hStr.toLowerCase().includes('p') && hNum < 12) hNum += 12;
-                        if (hStr.toLowerCase().includes('a') && hNum === 12) hNum = 0;
+                        if (horaStr.toLowerCase().includes('p') && hNum < 12) hNum += 12;
+                        if (horaStr.toLowerCase().includes('a') && hNum === 12) hNum = 0;
                         if (hNum >= 0 && hNum <= 23) hourNum = hNum;
                         turno = getTurnoFromHour(hNum);
                     }
@@ -4166,6 +4396,9 @@
 
                 const itemActual = {
                     actoMed, est, topic, doctor, diagLabel, monthIdx, prio, diffMin: calcDiff, turno, hour: hourNum, dateYMD,
+                    fechaStr, horaStr, docPac, paciente, edadTxt, sexo, resultAtencion: resultAtencionRaw,
+                    allCodes: code ? [code] : [],
+                    allDiags: (diagLabel && diagLabel !== 'NO REGISTRADO') ? [diagLabel] : [],
                     timeKey: dtAtenObj ? dtAtenObj.getTime() : 0,
                     esObservacion: topic.includes('OBSERVACION')
                 };
@@ -4174,12 +4407,30 @@
                     globalMapaActos.set(actoMed, itemActual);
                 } else {
                     const existente = globalMapaActos.get(actoMed);
+                    const prevCodes = existente.allCodes || [];
+                    const prevDiags = existente.allDiags || [];
+                    if (code && !prevCodes.includes(code)) prevCodes.push(code);
+                    if (diagLabel && diagLabel !== 'NO REGISTRADO' && !prevDiags.includes(diagLabel)) prevDiags.push(diagLabel);
+
                     const pExist = prioDiag(existente.diagLabel);
                     const pCurr = prioDiag(itemActual.diagLabel);
                     if (pCurr > pExist) {
+                        itemActual.allCodes = prevCodes;
+                        itemActual.allDiags = prevDiags;
+                        if (!itemActual.docPac && existente.docPac) itemActual.docPac = existente.docPac;
+                        if (!itemActual.paciente && existente.paciente) itemActual.paciente = existente.paciente;
                         globalMapaActos.set(actoMed, itemActual);
                     } else if (pCurr === pExist && existente.esObservacion && !itemActual.esObservacion) {
+                        itemActual.allCodes = prevCodes;
+                        itemActual.allDiags = prevDiags;
+                        if (!itemActual.docPac && existente.docPac) itemActual.docPac = existente.docPac;
+                        if (!itemActual.paciente && existente.paciente) itemActual.paciente = existente.paciente;
                         globalMapaActos.set(actoMed, itemActual);
+                    } else {
+                        existente.allCodes = prevCodes;
+                        existente.allDiags = prevDiags;
+                        if (!existente.docPac && itemActual.docPac) existente.docPac = itemActual.docPac;
+                        if (!existente.paciente && itemActual.paciente) existente.paciente = itemActual.paciente;
                     }
                 }
             }
