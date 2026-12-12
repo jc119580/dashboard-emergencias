@@ -381,6 +381,10 @@
                             <i data-lucide="user-search" class="w-3.5 h-3.5"></i>
                             <span>Excel Sospechosos Sin A97 + Médicos</span>
                         </button>
+                        <button id="btnExportDengueConfirmadosAuditoria" title="Exportar padrón nominal de pacientes diagnosticados con Dengue (A97.0 / A97.1 / A97.2) y fallecidos para auditoría médica" class="px-3 py-1.5 text-xs bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow">
+                            <i data-lucide="file-check-2" class="w-3.5 h-3.5"></i>
+                            <span>Excel Dengue A97 (Auditoría)</span>
+                        </button>
                         <button id="btnExportDengue" class="px-3 py-1.5 text-xs bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow">
                             <i data-lucide="download" class="w-3.5 h-3.5"></i>
                             <span>Reporte Dengue Excel</span>
@@ -1394,6 +1398,7 @@
             document.getElementById('denguePeakMode').addEventListener('change', renderDengueRadar);
             document.getElementById('btnExportDengue').addEventListener('click', exportDengueToExcel);
             document.getElementById('btnExportDengueAuditoria').addEventListener('click', exportDengueAuditoriaToExcel);
+            document.getElementById('btnExportDengueConfirmadosAuditoria').addEventListener('click', exportDengueConfirmadosAuditoriaToExcel);
             document.getElementById('totalPeakMode').addEventListener('change', renderTotalHourlyFlow);
             document.getElementById('btnExportTotalHorario').addEventListener('click', exportTotalHourlyToExcel);
             document.getElementById('filterHospServicio').addEventListener('change', () => { hospCurrentPage = 1; renderHospitalizacion(); });
@@ -2580,6 +2585,214 @@
 
             const mesLabel = mesVal === 'ALL' ? 'Anual' : MONTHS[parseInt(mesVal, 10)];
             XLSX.writeFile(wb, `Auditoria_Sospechosos_Dengue_Sin_A97_${mesLabel}.xlsx`);
+        }
+
+        function exportDengueConfirmadosAuditoriaToExcel() {
+            if (!rawRecordsData || rawRecordsData.length === 0) {
+                alert("No hay registros cargados para generar la auditoría de Dengue.");
+                return;
+            }
+
+            const activeIPRESS = getActiveIPRESS();
+            const selectTopic = document.getElementById('filterTopico').value;
+            const mesVal = document.getElementById('filterMes').value;
+            const turnoVal = document.getElementById('filterTurno').value;
+
+            // Indexar episodios de hospitalización por Acto Médico y DNI para detectar fallecidos/desenlace hospitalario
+            const hospByActo = new Map();
+            const hospByDni = new Map();
+            (hospEpisodesData || []).forEach(ep => {
+                if (ep.actMed) hospByActo.set(String(ep.actMed).trim(), ep);
+                if (ep.docPac) {
+                    const prev = hospByDni.get(String(ep.docPac).trim());
+                    if (!prev || ep.outcome === 'FALLECIDO' || ep.lastTs > prev.lastTs) {
+                        hospByDni.set(String(ep.docPac).trim(), ep);
+                    }
+                }
+            });
+
+            const confirmedRows = [];
+            const doctorStats = {};
+
+            rawRecordsData.forEach(r => {
+                const matchEst = (activeIPRESS === 'ALL') || (r.est === activeIPRESS);
+                const matchTop = (selectTopic === 'ALL') || (r.topic === selectTopic);
+                const matchMes = (mesVal === 'ALL') || (r.monthIdx === parseInt(mesVal, 10));
+                const rTurno = getRecordTurno(r);
+                const matchTurno = (turnoVal === 'ALL') || (rTurno === turnoVal);
+
+                if (!matchEst || !matchTop || !matchMes || !matchTurno) return;
+
+                const codes = (r.allCodes && r.allCodes.length > 0)
+                    ? r.allCodes
+                    : [String(r.diagLabel || '').split('-')[0].trim().toUpperCase()];
+
+                const hasA97 = codes.some(c => c.startsWith('A97'));
+                if (!hasA97) return;
+
+                // Identificar el diagnóstico A97 más severo del acto
+                let subtipo = 'A979';
+                let diagDenguePrincipal = r.diagLabel || 'A97 - DENGUE';
+                const allDiagsArr = (r.allDiags && r.allDiags.length > 0) ? r.allDiags : [diagDenguePrincipal];
+
+                allDiagsArr.forEach(d => {
+                    const st = classifyDengueSubtype(d);
+                    if (st === 'A972') { subtipo = 'A972'; diagDenguePrincipal = d; }
+                    else if (st === 'A971' && subtipo !== 'A972') { subtipo = 'A971'; diagDenguePrincipal = d; }
+                    else if (st === 'A970' && subtipo === 'A979') { subtipo = 'A970'; diagDenguePrincipal = d; }
+                });
+
+                let clasificacionClinica = 'DENGUE NO ESPECIFICADO (A97.9)';
+                let rankClinico = 3;
+                if (subtipo === 'A972') {
+                    clasificacionClinica = 'DENGUE GRAVE (A97.2)';
+                    rankClinico = 1;
+                } else if (subtipo === 'A971') {
+                    clasificacionClinica = 'DENGUE CON SIGNOS DE ALARMA (A97.1)';
+                    rankClinico = 2;
+                } else if (subtipo === 'A970') {
+                    clasificacionClinica = 'DENGUE SIN SIGNOS DE ALARMA (A97.0)';
+                    rankClinico = 4;
+                }
+
+                // Verificar fallecimiento en Emergencia o en Hospitalización vinculada
+                const resEmergUpper = String(r.resultAtencion || '').toUpperCase();
+                const hospMatch = hospByActo.get(String(r.actoMed || '').trim()) || (r.docPac ? hospByDni.get(String(r.docPac).trim()) : null);
+
+                const fallecidoEmerg = resEmergUpper.includes('FALLEC') || resEmergUpper.includes('DEFUNC') || resEmergUpper.includes('MORGUE');
+                const fallecidoHosp = hospMatch && hospMatch.outcome === 'FALLECIDO';
+                const esFallecido = fallecidoEmerg || fallecidoHosp;
+
+                let condicionVital = 'VIVO / EN SEGUIMIENTO';
+                let detalleDesenlaceHosp = 'No hospitalizado / Sin registro en piso';
+
+                if (fallecidoEmerg) {
+                    condicionVital = 'FALLECIDO EN EMERGENCIA';
+                } else if (fallecidoHosp) {
+                    condicionVital = `FALLECIDO EN HOSPITALIZACIÓN (${hospMatch.servicio} - ${hospMatch.lastDateStr || ''})`;
+                } else if (hospMatch) {
+                    condicionVital = `HOSPITALIZADO (${hospMatch.resRaw || hospMatch.outcome})`;
+                }
+
+                if (hospMatch) {
+                    detalleDesenlaceHosp = `${hospMatch.servicio} | Ing: ${hospMatch.firstDateStr || '-'} → Últ: ${hospMatch.lastDateStr || '-'} (${hospMatch.estanciaDias}d) | ${hospMatch.resRaw || hospMatch.outcome}`;
+                }
+
+                const docName = r.doctor || 'MÉDICO NO REGISTRADO';
+                if (!doctorStats[docName]) {
+                    doctorStats[docName] = {
+                        doctor: docName,
+                        a970: 0,
+                        a971: 0,
+                        a972: 0,
+                        a979: 0,
+                        fallecidos: 0,
+                        total: 0
+                    };
+                }
+                doctorStats[docName].total++;
+                if (subtipo === 'A970') doctorStats[docName].a970++;
+                else if (subtipo === 'A971') doctorStats[docName].a971++;
+                else if (subtipo === 'A972') doctorStats[docName].a972++;
+                else doctorStats[docName].a979++;
+                if (esFallecido) doctorStats[docName].fallecidos++;
+
+                confirmedRows.push({
+                    esFallecido,
+                    condicionVital,
+                    clasificacionClinica,
+                    rankClinico,
+                    actoMed: r.actoMed || '-',
+                    docPac: r.docPac || '-',
+                    paciente: r.paciente || 'NO REGISTRADO EN TXT',
+                    edadTxt: r.edadTxt || '-',
+                    sexo: r.sexo || '-',
+                    fecha: r.fechaStr || r.dateYMD || '-',
+                    hora: r.horaStr || '-',
+                    turno: rTurno,
+                    topic: r.topic || '-',
+                    prio: r.prio || '-',
+                    est: r.est || '-',
+                    diagDenguePrincipal,
+                    todosDiags: allDiagsArr.join(' | '),
+                    resultAtencion: r.resultAtencion || '-',
+                    detalleDesenlaceHosp,
+                    doctor: docName,
+                    timeKey: r.timeKey || 0
+                });
+            });
+
+            if (confirmedRows.length === 0) {
+                alert("No se encontraron pacientes con diagnóstico confirmado de Dengue (A97.x) para los filtros seleccionados.");
+                return;
+            }
+
+            // Ordenar: 1° Fallecidos, 2° Dengue Grave (A97.2), 3° Con Signos de Alarma (A97.1), 4° Sin Signos (A97.0)
+            confirmedRows.sort((a, b) => {
+                if (a.esFallecido !== b.esFallecido) return a.esFallecido ? -1 : 1;
+                if (a.rankClinico !== b.rankClinico) return a.rankClinico - b.rankClinico;
+                return b.timeKey - a.timeKey;
+            });
+
+            const wb = XLSX.utils.book_new();
+
+            // Hoja 1: Padrón Nominal Completo de Dengue (A97.x) para Auditoría Médica
+            const headers = [
+                "N°", "CONDICIÓN VITAL / ALERTA AUDITORÍA", "CLASIFICACIÓN DENGUE", "ACTO MÉDICO",
+                "DNI PACIENTE", "APELLIDOS Y NOMBRES DEL PACIENTE", "EDAD", "SEXO",
+                "FECHA ATENCIÓN", "HORA", "TURNO", "TÓPICO", "PRIORIDAD", "IPRESS ADSCRIPCIÓN",
+                "DIAGNÓSTICO DENGUE (CIE-10)", "TODOS LOS DIAGNÓSTICOS DEL ACTO",
+                "DESTINO / RESULTADO EMERGENCIA", "SEGUIMIENTO / DESENLACE HOSPITALIZACIÓN", "MÉDICO QUE ATENDIÓ"
+            ];
+
+            const wsAllData = [headers];
+            confirmedRows.forEach((p, idx) => {
+                wsAllData.push([
+                    idx + 1, p.condicionVital, p.clasificacionClinica, p.actoMed,
+                    p.docPac, p.paciente, p.edadTxt, p.sexo,
+                    p.fecha, p.hora, p.turno, p.topic, p.prio, p.est,
+                    p.diagDenguePrincipal, p.todosDiags, p.resultAtencion, p.detalleDesenlaceHosp, p.doctor
+                ]);
+            });
+
+            const wsAll = XLSX.utils.aoa_to_sheet(wsAllData);
+            wsAll['!cols'] = [
+                { wch: 6 }, { wch: 36 }, { wch: 34 }, { wch: 13 },
+                { wch: 13 }, { wch: 34 }, { wch: 8 }, { wch: 7 },
+                { wch: 14 }, { wch: 10 }, { wch: 11 }, { wch: 20 }, { wch: 10 }, { wch: 24 },
+                { wch: 40 }, { wch: 50 }, { wch: 26 }, { wch: 44 }, { wch: 34 }
+            ];
+            XLSX.utils.book_append_sheet(wb, wsAll, "Padron_Dengue_A97");
+
+            // Hoja 2: Casos Prioritarios de Auditoría (Fallecidos + Dengue Grave A97.2 + Con Signos de Alarma A97.1)
+            const criticosAuditoria = confirmedRows.filter(p => p.esFallecido || p.rankClinico <= 2);
+            const wsCritData = [headers];
+            criticosAuditoria.forEach((p, idx) => {
+                wsCritData.push([
+                    idx + 1, p.condicionVital, p.clasificacionClinica, p.actoMed,
+                    p.docPac, p.paciente, p.edadTxt, p.sexo,
+                    p.fecha, p.hora, p.turno, p.topic, p.prio, p.est,
+                    p.diagDenguePrincipal, p.todosDiags, p.resultAtencion, p.detalleDesenlaceHosp, p.doctor
+                ]);
+            });
+            const wsCrit = XLSX.utils.aoa_to_sheet(wsCritData);
+            wsCrit['!cols'] = wsAll['!cols'];
+            XLSX.utils.book_append_sheet(wb, wsCrit, "Fallecidos_y_Alarma_Grave");
+
+            // Hoja 3: Resumen por Médico Tratante
+            const docList = Object.values(doctorStats).sort((a, b) => b.total - a.total);
+            const wsDocData = [
+                ["N°", "MÉDICO / PROFESIONAL", "SIN ALARMA (A97.0)", "CON ALARMA (A97.1)", "DENGUE GRAVE (A97.2)", "NO ESP. (A97.9)", "TOTAL DENGUE A97", "FALLECIDOS"]
+            ];
+            docList.forEach((d, idx) => {
+                wsDocData.push([idx + 1, d.doctor, d.a970, d.a971, d.a972, d.a979, d.total, d.fallecidos]);
+            });
+            const wsDoc = XLSX.utils.aoa_to_sheet(wsDocData);
+            wsDoc['!cols'] = [{ wch: 6 }, { wch: 36 }, { wch: 18 }, { wch: 18 }, { wch: 20 }, { wch: 16 }, { wch: 18 }, { wch: 14 }];
+            XLSX.utils.book_append_sheet(wb, wsDoc, "Resumen_Medicos_A97");
+
+            const mesLabel = mesVal === 'ALL' ? 'Anual' : MONTHS[parseInt(mesVal, 10)];
+            XLSX.writeFile(wb, `Auditoria_Medica_Dengue_Confirmado_A97_${mesLabel}.xlsx`);
         }
 
         function renderTotalHourlyFlow() {
