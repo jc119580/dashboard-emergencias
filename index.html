@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard Avanzado de Emergencias y Vigilancia Dengue - EsSalud</title>
+    <title>Dashboard Avanzado de Emergencias - EsSalud</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Chart.js -->
@@ -14,31 +14,9 @@
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
-    <!-- Leaflet CSS & JS para Mapa Epidemiológico -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
         body { font-family: 'Inter', sans-serif; }
-
-        /* Animación de pulso para marcador del mosquito Aedes aegypti en el mapa */
-        @keyframes aedesPulse {
-            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.75); }
-            70% { transform: scale(1.05); box-shadow: 0 0 0 14px rgba(225, 29, 72, 0); }
-            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(225, 29, 72, 0); }
-        }
-        .aedes-marker-badge {
-            animation: aedesPulse 2s infinite;
-            border-radius: 9999px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .leaflet-container {
-            z-index: 10 !important;
-            font-family: 'Inter', sans-serif !important;
-        }
 
         /* Impresión a ancho completo 100% de borde a borde */
         @media print {
@@ -81,9 +59,7 @@
             #tablePagination,
             #tableSearch,
             #hospTablePagination,
-            #hospPatientSearch,
-            #dengueTablePagination,
-            #dengueTableSearch {
+            #hospPatientSearch {
                 display: none !important;
             }
             .print-grid-5 {
@@ -202,49 +178,41 @@
         Sincronizando base de datos...
     </div>
 
-    <!-- Navbar Principal con Selector de Sistema -->
-    <header id="mainNavbar" class="bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 text-white shadow-lg sticky top-0 z-50 transition-colors duration-300">
+    <!-- Navbar (100% idéntico al original) -->
+    <header class="bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 text-white shadow-lg sticky top-0 z-50">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center space-x-3">
-                <div id="navIconBox" class="p-2 bg-blue-600/30 rounded-lg backdrop-blur-sm border border-blue-400/30">
+                <div class="p-2 bg-blue-600/30 rounded-lg backdrop-blur-sm border border-blue-400/30">
                     <i data-lucide="activity" class="w-6 h-6 text-cyan-400"></i>
                 </div>
                 <div>
-                    <h1 id="navSystemTitle" class="font-bold text-base sm:text-lg leading-tight">Sistema de Control de Emergencias y Hospitalización</h1>
+                    <h1 class="font-bold text-base sm:text-lg leading-tight">Sistema de Control de Emergencias y Hospitalización</h1>
                     <p class="text-xs text-slate-300">Hospital I Albrecht | Red Asistencial La Libertad</p>
                 </div>
             </div>
 
-            <!-- CONMUTADOR DE MÓDULOS INDEPENDIENTES -->
-            <div class="no-print flex items-center bg-slate-950/60 p-1 rounded-xl border border-white/15 shadow-inner">
-                <button id="btnModeGeneral" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 bg-cyan-500 text-slate-950 shadow transition-all">
-                    <i data-lucide="hospital" class="w-3.5 h-3.5"></i>
-                    <span>Emergencia Total General</span>
-                </button>
-                <button id="btnModeDengue" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 text-rose-200 hover:text-white transition-all">
-                    <i data-lucide="bug" class="w-3.5 h-3.5 text-rose-400"></i>
-                    <span>Vigilancia Epidemiológica y Seguimiento de Dengue</span>
-                </button>
-            </div>
-
             <!-- Panel de Usuario y Estado -->
             <div class="flex items-center flex-wrap gap-2">
+                <!-- Botón forzar actualización manual -->
                 <button id="btnForceSync" title="Forzar recarga completa desde GitHub" class="no-print text-[11px] bg-slate-800/80 hover:bg-slate-700 border border-slate-700 px-2.5 py-1.5 rounded-lg text-slate-300 flex items-center gap-1.5 transition-colors">
                     <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-cyan-400"></i>
                     <span>Sincronizar</span>
                 </button>
 
+                <!-- Indicador de Última Actualización -->
                 <div id="updateBadge" class="text-[11px] bg-slate-800/80 border border-slate-700 px-2.5 py-1.5 rounded-lg text-slate-300 flex items-center gap-1.5">
                     <i data-lucide="calendar-clock" class="w-3.5 h-3.5 text-cyan-400"></i>
                     <span>Actualizado: <strong id="lblLastUpdate" class="text-cyan-300">Consultando...</strong></span>
                 </div>
 
-                <label id="btnUploadContainer" title="Carga archivos TXT de Emergencias, VisitasHosp o PacientesHospUbicacion" class="no-print hidden cursor-pointer bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-xs px-3 py-1.5 rounded-lg transition-all items-center space-x-1.5 shadow-md">
+                <!-- Botón Manual de Prueba Local (Solo Administrador) -->
+                <label id="btnUploadContainer" title="Carga archivos TXT de Emergencias, VisitasHosp o PacientesHospUbicacion (puedes seleccionar varios a la vez)" class="no-print hidden cursor-pointer bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-xs px-3 py-1.5 rounded-lg transition-all items-center space-x-1.5 shadow-md">
                     <i data-lucide="upload-cloud" class="w-3.5 h-3.5"></i>
                     <span>Probar TXT Local</span>
                     <input type="file" id="fileInput" accept=".txt, .csv, .xlsx, .xls" multiple class="hidden">
                 </label>
 
+                <!-- Menú de Usuario -->
                 <div class="no-print flex items-center space-x-1 bg-blue-950/70 border border-blue-400/30 rounded-lg px-2.5 py-1">
                     <i data-lucide="user" class="w-4 h-4 text-cyan-300"></i>
                     <span id="userBadge" class="text-xs font-semibold text-blue-100 mr-2">DNI</span>
@@ -262,7 +230,7 @@
     <!-- Main Container -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
-        <!-- BARRA GLOBAL DE FILTROS (Aplica a ambos sistemas: General y Dengue) -->
+        <!-- Controls & Filters Bar -->
         <div class="no-print bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-wrap gap-4 items-center justify-between">
             <div class="flex flex-wrap items-center gap-3 w-full lg:w-auto">
                 <div class="flex items-center space-x-2 text-slate-500 text-sm font-medium">
@@ -270,12 +238,12 @@
                     <span>IPRESS Adscripción:</span>
                 </div>
                 
-                <div class="relative min-w-[240px]">
+                <div class="relative min-w-[260px]">
                     <input type="text" id="searchEstablecimiento" list="listEstablecimientos" placeholder="🔍 Escribe o busca IPRESS..." class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-xs sm:text-sm rounded-lg p-2 focus:ring-2 focus:ring-blue-500 focus:outline-none">
                     <datalist id="listEstablecimientos"></datalist>
                 </div>
 
-                <select id="filterEstablecimiento" class="bg-slate-50 border border-slate-300 text-slate-700 text-xs sm:text-sm rounded-lg p-2 focus:ring-2 focus:ring-blue-500 focus:outline-none max-w-[210px]">
+                <select id="filterEstablecimiento" class="bg-slate-50 border border-slate-300 text-slate-700 text-xs sm:text-sm rounded-lg p-2 focus:ring-2 focus:ring-blue-500 focus:outline-none max-w-[220px]">
                     <option value="ALL">🏢 Todas las IPRESS</option>
                 </select>
 
@@ -296,7 +264,7 @@
             </div>
 
             <div class="flex items-center space-x-2 w-full lg:w-auto justify-end">
-                <button id="btnPrintReport" title="Imprimir reporte activo" class="px-3 py-1.5 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-md transition-colors flex items-center space-x-1 shadow-sm">
+                <button id="btnPrintReport" title="Imprimir reporte del dashboard" class="px-3 py-1.5 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-md transition-colors flex items-center space-x-1 shadow-sm">
                     <i data-lucide="printer" class="w-3.5 h-3.5"></i>
                     <span>Imprimir</span>
                 </button>
@@ -312,645 +280,82 @@
             </div>
         </div>
 
-        <!-- ===================================================================================== -->
-        <!-- SISTEMA 1: EMERGENCIA TOTAL GENERAL (Puro e íntegro, sin mezcla de bloques Dengue)     -->
-        <!-- ===================================================================================== -->
-        <div id="viewGeneralSystem" class="space-y-6">
-
-            <!-- KPI Cards Grid (Total General) -->
-            <div class="print-grid-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-                <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <p class="text-xs font-medium text-slate-500 uppercase">Total Atenciones</p>
-                            <h3 id="kpiTotal" class="text-xl font-bold text-slate-900 mt-1">0</h3>
-                        </div>
-                        <div class="p-2.5 bg-blue-50 text-blue-600 rounded-xl">
-                            <i data-lucide="users" class="w-5 h-5"></i>
-                        </div>
-                    </div>
-                    <p class="mt-2 text-[11px] text-emerald-600 font-medium">Actos médicos concluidos</p>
-                </div>
-
-                <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <p class="text-xs font-medium text-slate-500 uppercase">Centro Hospitalario</p>
-                            <h3 id="kpiTopCentro" class="text-sm font-bold text-slate-900 mt-1 truncate max-w-[130px]">H.I ALBRECHT</h3>
-                        </div>
-                        <div class="p-2.5 bg-indigo-50 text-indigo-600 rounded-xl">
-                            <i data-lucide="building-2" class="w-5 h-5"></i>
-                        </div>
-                    </div>
-                    <p id="kpiTopCentroVal" class="mt-2 text-[11px] text-slate-500">0 atenciones</p>
-                </div>
-
-                <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <p class="text-xs font-medium text-slate-500 uppercase">Tópico Líder</p>
-                            <h3 id="kpiTopTopico" class="text-sm font-bold text-slate-900 mt-1 truncate max-w-[130px]">-</h3>
-                        </div>
-                        <div class="p-2.5 bg-cyan-50 text-cyan-600 rounded-xl">
-                            <i data-lucide="stethoscope" class="w-5 h-5"></i>
-                        </div>
-                    </div>
-                    <p id="kpiTopTopicoVal" class="mt-2 text-[11px] text-slate-500">0 atenciones</p>
-                </div>
-
-                <div class="bg-white p-4 rounded-xl border border-amber-200 bg-amber-50/20 shadow-sm">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <p class="text-xs font-semibold text-amber-700 uppercase">Tiempo Prioridad II</p>
-                            <h3 id="kpiTimeP2" class="text-xl font-bold text-amber-900 mt-1">-</h3>
-                        </div>
-                        <div class="p-2.5 bg-amber-100 text-amber-700 rounded-xl">
-                            <i data-lucide="clock" class="w-5 h-5"></i>
-                        </div>
-                    </div>
-                    <p id="kpiCountP2" class="mt-2 text-[10px] text-amber-600 font-medium">Casos P2</p>
-                </div>
-
-                <div class="bg-white p-4 rounded-xl border border-blue-200 bg-blue-50/20 shadow-sm">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <p class="text-xs font-semibold text-blue-700 uppercase">Tiempo Prioridad III</p>
-                            <h3 id="kpiTimeP3" class="text-xl font-bold text-blue-900 mt-1">-</h3>
-                        </div>
-                        <div class="p-2.5 bg-blue-100 text-blue-700 rounded-xl">
-                            <i data-lucide="timer" class="w-5 h-5"></i>
-                        </div>
-                    </div>
-                    <p id="kpiCountP3" class="mt-2 text-[10px] text-blue-600 font-medium">Casos P3</p>
-                </div>
-            </div>
-
-            <!-- SECCIÓN: CURVA HORARIA Y HORAS PUNTA DEL TOTAL DE ATENCIONES EN EMERGENCIA -->
-            <div class="bg-white rounded-xl border-2 border-blue-200 shadow-md overflow-hidden">
-                <div class="p-4 sm:p-5 bg-gradient-to-r from-blue-950 via-indigo-950 to-slate-900 text-white flex flex-wrap items-center justify-between gap-4">
+        <!-- KPI Cards Grid -->
+        <div class="print-grid-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                <div class="flex items-center justify-between">
                     <div>
-                        <div class="flex items-center gap-2">
-                            <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-cyan-500 text-slate-950 rounded-full">Demanda Total</span>
-                            <h3 class="font-bold text-base sm:text-lg flex items-center gap-2">
-                                <span>Flujo Horario Total de Atenciones en Emergencia y Horas Punta</span>
-                            </h3>
-                        </div>
-                        <p class="text-xs text-blue-200 mt-1">
-                            Comportamiento horario global (<span class="font-semibold text-cyan-300">00:00 a 23:59 hrs</span>) de todos los pacientes atendidos para dimensionamiento de turnos, triaje y tópicos
-                        </p>
+                        <p class="text-xs font-medium text-slate-500 uppercase">Total Atenciones</p>
+                        <h3 id="kpiTotal" class="text-xl font-bold text-slate-900 mt-1">0</h3>
                     </div>
-                    <div class="no-print flex flex-wrap items-center gap-2">
-                        <select id="totalPeakMode" class="bg-slate-900/90 text-white text-xs border border-cyan-400/40 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-cyan-400">
-                            <option value="TOP6">Top 6 Horas Punta</option>
-                            <option value="TOP8">Top 8 Horas Punta</option>
-                            <option value="HIGH_ONLY">Solo Horas sobre Umbral Alto</option>
-                            <option value="TOP12">Top 12 Horas Mayor Demanda</option>
-                        </select>
-                        <button id="btnExportTotalHorario" class="px-3 py-1.5 text-xs bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow">
-                            <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                            <span>Exportar Excel Horario</span>
-                        </button>
+                    <div class="p-2.5 bg-blue-50 text-blue-600 rounded-xl">
+                        <i data-lucide="users" class="w-5 h-5"></i>
                     </div>
                 </div>
-
-                <div class="p-5 bg-gradient-to-b from-white to-blue-50/30 grid grid-cols-1 lg:grid-cols-3 gap-6 border-b border-blue-100">
-                    <div class="lg:col-span-2 flex flex-col">
-                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                            <div>
-                                <h4 class="font-bold text-slate-800 text-xs sm:text-sm flex items-center gap-1.5">
-                                    <i data-lucide="clock-4" class="w-4 h-4 text-blue-600"></i>
-                                    Curva Horaria del Total de Atenciones en Emergencia (00:00 a 23:59 hrs)
-                                </h4>
-                                <p class="text-[11px] text-slate-500">Distribución horaria global (HORA_ATEN) — Puntos azul oscuro indican franjas de alta demanda asistencial</p>
-                            </div>
-                            <span id="lblTotalHoraPicoBadge" class="text-[11px] font-bold bg-blue-700 text-white px-2.5 py-1 rounded-full shadow-xs">
-                                Hora Pico: -
-                            </span>
-                        </div>
-                        <div class="h-64 relative chart-container">
-                            <canvas id="chartTotalHorario"></canvas>
-                        </div>
-                    </div>
-
-                    <div class="lg:col-span-1 flex flex-col justify-between bg-blue-50/70 p-4 rounded-xl border border-blue-200">
-                        <div>
-                            <div class="flex items-center justify-between mb-1">
-                                <h4 class="font-bold text-blue-950 text-xs sm:text-sm flex items-center gap-1.5">
-                                    <i data-lucide="trending-up" class="w-4 h-4 text-blue-600"></i>
-                                    Horas Críticas Generales (Dónde es Alto)
-                                </h4>
-                                <span id="lblTotalUmbralAlto" class="text-[10px] font-semibold bg-white text-blue-800 border border-blue-200 px-2 py-0.5 rounded-full">
-                                    Umbral alto: -
-                                </span>
-                            </div>
-                            <p class="text-[11px] text-slate-600 mb-3">Franjas con mayor volumen total de ingresos en emergencia</p>
-                            <ul id="listTotalHorasPico" class="space-y-2 text-xs">
-                                <li class="text-slate-400 text-center py-4">Analizando distribución horaria total...</li>
-                            </ul>
-                        </div>
-                        <div class="mt-3 pt-2.5 border-t border-blue-200/80 text-[11px] text-slate-700 flex items-center justify-between">
-                            <span>Promedio por hora (24h):</span>
-                            <strong id="lblTotalPromedioHora" class="text-blue-900">0.0 pac/hora</strong>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="p-5 bg-slate-50/70 grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <div class="lg:col-span-2 flex flex-col bg-white p-4 rounded-xl border border-blue-200 shadow-xs">
-                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                            <div>
-                                <h4 class="font-bold text-slate-900 text-xs sm:text-sm flex items-center gap-1.5">
-                                    <i data-lucide="bar-chart-3" class="w-4 h-4 text-indigo-600"></i>
-                                    Horas Punta del Total de Atenciones por Prioridad de Triaje
-                                </h4>
-                                <p class="text-[11px] text-slate-500">
-                                    Desglose de las horas de mayor afluencia según gravedad: Críticos (P1/P2), Urgencia Mayor (P3) y Urgencia Menor/Consulta (P4/P5)
-                                </p>
-                            </div>
-                        </div>
-                        <div class="h-64 relative chart-container">
-                            <canvas id="chartTotalHorasPunta"></canvas>
-                        </div>
-                    </div>
-
-                    <div class="lg:col-span-1 flex flex-col justify-between bg-white p-4 rounded-xl border border-blue-200 shadow-xs">
-                        <div>
-                            <div class="flex items-center justify-between mb-1">
-                                <h4 class="font-bold text-slate-900 text-xs sm:text-sm flex items-center gap-1.5">
-                                    <i data-lucide="clipboard-list" class="w-4 h-4 text-blue-600"></i>
-                                    Control Operativo en Horas Punta
-                                </h4>
-                                <span id="lblTotalPeakShare" class="text-[10px] font-bold bg-blue-100 text-blue-900 px-2 py-0.5 rounded-full">
-                                    Concentra 0.0%
-                                </span>
-                            </div>
-                            <p class="text-[11px] text-slate-500 mb-2.5">Carga asistencial total, casos P1/P2 y saturación por hora</p>
-                            <div class="overflow-x-auto overflow-y-auto max-h-56 border border-slate-200 rounded-lg">
-                                <table class="w-full text-[11px] text-left text-slate-600">
-                                    <thead class="bg-blue-950 text-white font-semibold uppercase tracking-wider sticky top-0 z-10">
-                                        <tr>
-                                            <th class="py-2 px-2">Hora Punta</th>
-                                            <th class="py-2 px-1.5 text-right text-amber-300">P1/P2</th>
-                                            <th class="py-2 px-1.5 text-right text-cyan-200">P3</th>
-                                            <th class="py-2 px-1.5 text-right">Total</th>
-                                            <th class="py-2 px-2 text-center">Nivel</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="tbodyTotalHorasPunta" class="divide-y divide-slate-100">
-                                        <tr><td colspan="5" class="text-center py-5 text-slate-400">Calculando horas punta...</td></tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                        <div class="mt-2.5 pt-2 border-t border-slate-100 text-[10px] text-slate-600 flex items-center justify-between">
-                            <span>Tópico líder en hora punta:</span>
-                            <strong id="lblTotalTopicoPunta" class="text-blue-900 truncate max-w-[155px]">-</strong>
-                        </div>
-                    </div>
-                </div>
+                <p class="mt-2 text-[11px] text-emerald-600 font-medium">Actos médicos concluidos</p>
             </div>
 
-            <!-- SECCIÓN ESTADÍSTICA POR TURNOS (MAÑANA, TARDE Y NOCHE) Y DIAGNÓSTICOS -->
-            <div class="bg-white rounded-xl border border-indigo-200 shadow-md overflow-hidden">
-                <div class="p-5 bg-gradient-to-r from-slate-900 via-blue-950 to-indigo-950 text-white flex flex-wrap items-center justify-between gap-4">
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                <div class="flex items-center justify-between">
                     <div>
-                        <h3 class="font-bold text-base sm:text-lg flex items-center gap-2">
-                            <i data-lucide="clock-3" class="w-5 h-5 text-cyan-400"></i>
-                            <span>Atenciones por Turnos (Mañana, Tarde y Noche) y Perfil Diagnóstico</span>
-                        </h3>
-                        <p class="text-xs text-slate-300 mt-0.5">
-                            Mañana: <span class="text-amber-300 font-semibold">08:00 - 13:59</span> |
-                            Tarde: <span class="text-cyan-300 font-semibold">14:00 - 19:59</span> |
-                            Guardia Noche: <span class="text-indigo-300 font-semibold">20:00 - 07:59</span>
-                        </p>
+                        <p class="text-xs font-medium text-slate-500 uppercase">Centro Hospitalario</p>
+                        <h3 id="kpiTopCentro" class="text-sm font-bold text-slate-900 mt-1 truncate max-w-[130px]">H.I ALBRECHT</h3>
                     </div>
-                    <div class="no-print flex items-center gap-2">
-                        <select id="turnoDiagTopLimit" class="bg-slate-800 text-white text-xs border border-slate-600 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-cyan-400">
-                            <option value="10">Top 10 Diagnósticos</option>
-                            <option value="15">Top 15 Diagnósticos</option>
-                            <option value="25">Top 25 Diagnósticos</option>
-                            <option value="ALL">Todos los Diagnósticos</option>
-                        </select>
-                        <button id="btnExportTurnos" class="px-3 py-1.5 text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-lg transition-colors flex items-center gap-1.5 shadow">
-                            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
-                            <span>Exportar Excel</span>
-                        </button>
+                    <div class="p-2.5 bg-indigo-50 text-indigo-600 rounded-xl">
+                        <i data-lucide="building-2" class="w-5 h-5"></i>
                     </div>
                 </div>
-
-                <div class="p-5 grid grid-cols-1 lg:grid-cols-3 gap-6 border-b border-slate-100">
-                    <div class="lg:col-span-1 flex flex-col justify-between bg-slate-50/70 p-4 rounded-xl border border-slate-200/80">
-                        <div class="flex items-center justify-between mb-2">
-                            <h4 class="font-bold text-slate-800 text-xs sm:text-sm flex items-center gap-1.5">
-                                <i data-lucide="bar-chart-2" class="w-4 h-4 text-blue-600"></i>
-                                Total Atenciones por Turno
-                            </h4>
-                        </div>
-                        <div class="h-56 relative chart-container">
-                            <canvas id="chartTurnos"></canvas>
-                        </div>
-                        <div id="turnoCardsSummary" class="grid grid-cols-3 gap-2 mt-3 text-center"></div>
-                    </div>
-
-                    <div class="lg:col-span-2 flex flex-col">
-                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                            <h4 class="font-bold text-slate-800 text-xs sm:text-sm flex items-center gap-1.5">
-                                <i data-lucide="table" class="w-4 h-4 text-indigo-600"></i>
-                                Matriz de Diagnósticos CIE-10 por Turno Asistencial
-                            </h4>
-                            <input type="text" id="turnoDiagSearch" placeholder="🔍 Filtrar código CIE-10 o diagnóstico..." class="no-print bg-slate-50 border border-slate-300 text-slate-700 text-xs rounded-lg px-3 py-1.5 focus:ring-2 focus:ring-blue-500 focus:outline-none w-full sm:w-64">
-                        </div>
-                        <div class="overflow-x-auto overflow-y-auto max-h-72 border border-slate-200 rounded-lg">
-                            <table class="w-full text-xs text-left text-slate-600">
-                                <thead class="bg-slate-100 text-slate-700 font-semibold uppercase tracking-wider border-b border-slate-200 sticky top-0 z-10">
-                                    <tr>
-                                        <th class="py-2.5 px-3">Código CIE-10 + Diagnóstico</th>
-                                        <th class="py-2.5 px-2.5 text-right text-amber-800 bg-amber-50/80">☀️ Mañana</th>
-                                        <th class="py-2.5 px-2.5 text-right text-cyan-800 bg-cyan-50/80">🌤️ Tarde</th>
-                                        <th class="py-2.5 px-2.5 text-right text-indigo-900 bg-indigo-50/80">🌙 Noche</th>
-                                        <th class="py-2.5 px-3 text-right font-bold text-blue-950 bg-slate-200/80">Total</th>
-                                        <th class="py-2.5 px-2.5 text-right">% Part.</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="turnoDiagTableBody" class="divide-y divide-slate-100">
-                                    <tr><td colspan="6" class="text-center py-6 text-slate-400">Cargando estadísticas por turno...</td></tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
+                <p id="kpiTopCentroVal" class="mt-2 text-[11px] text-slate-500">0 atenciones</p>
             </div>
 
-            <!-- SECCIÓN OFICIAL GCOP: TIEMPO DE ATENCIÓN EN TÓPICO -->
-            <div class="bg-white rounded-xl border border-blue-200 shadow-md overflow-hidden">
-                <div class="p-5 bg-gradient-to-r from-blue-900 to-indigo-900 text-white flex flex-wrap items-center justify-between gap-4">
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                <div class="flex items-center justify-between">
                     <div>
-                        <h3 class="font-bold text-base sm:text-lg flex items-center gap-2">
-                            <i data-lucide="gauge" class="w-5 h-5 text-cyan-400"></i>
-                            <span>Tiempo de Atención en Tópico Prioridades II y III</span>
-                        </h3>
-                        <p class="text-xs text-blue-200 mt-0.5">
-                            Meta Estándar: <span class="font-semibold text-amber-300">Prioridad II: 10 Min</span> // <span class="font-semibold text-cyan-300">Prioridad III: 20 Min</span>
-                        </p>
+                        <p class="text-xs font-medium text-slate-500 uppercase">Tópico Líder</p>
+                        <h3 id="kpiTopTopico" class="text-sm font-bold text-slate-900 mt-1 truncate max-w-[130px]">-</h3>
                     </div>
-
-                    <div class="no-print flex flex-wrap items-center gap-2">
-                        <div class="bg-blue-950/60 p-1 rounded-lg border border-blue-400/30 flex text-xs">
-                            <button id="btnViewTopic" class="px-3 py-1.5 rounded-md font-semibold bg-cyan-500 text-slate-950 transition-all shadow">
-                                Por Tópico
-                            </button>
-                            <button id="btnViewDoctor" class="px-3 py-1.5 rounded-md font-semibold text-blue-200 hover:text-white transition-all">
-                                Por Médico (Auditoría)
-                            </button>
-                        </div>
-
-                        <select id="evalPrioFilter" class="bg-blue-950 text-white text-xs border border-blue-400/40 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-cyan-400">
-                            <option value="BOTH">Prioridades II y III (Ambas)</option>
-                            <option value="P2">Solo Prioridad II (Meta 10 min)</option>
-                            <option value="P3">Solo Prioridad III (Meta 20 min)</option>
-                        </select>
+                    <div class="p-2.5 bg-cyan-50 text-cyan-600 rounded-xl">
+                        <i data-lucide="stethoscope" class="w-5 h-5"></i>
                     </div>
                 </div>
-
-                <div class="overflow-x-auto">
-                    <table class="w-full text-xs text-left">
-                        <thead class="bg-blue-50 text-slate-700 font-semibold uppercase tracking-wider border-b border-blue-100">
-                            <tr>
-                                <th id="evalColHeader" class="py-3 px-4">RED / IPRESS / SERVICIO</th>
-                                <th class="py-3 px-4 text-right">Suma T.Ate (Min.)</th>
-                                <th class="py-3 px-4 text-right">Pac. P.IIyIII</th>
-                                <th class="py-3 px-4 text-center">Meta Máx.</th>
-                                <th class="py-3 px-4 text-center font-bold text-blue-950 bg-blue-100/70">T.Ate Tópico ↓</th>
-                                <th class="py-3 px-4 text-center">Estado / Desempeño</th>
-                            </tr>
-                        </thead>
-                        <tbody id="evalTableBody" class="divide-y divide-slate-100 font-medium">
-                            <tr><td colspan="6" class="text-center py-6 text-slate-400">Cargando base de datos...</td></tr>
-                        </tbody>
-                    </table>
-                </div>
+                <p id="kpiTopTopicoVal" class="mt-2 text-[11px] text-slate-500">0 atenciones</p>
             </div>
 
-            <!-- Charts Grid Row 1 -->
-            <div class="print-grid-3 grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div class="print-col-span-2 bg-white p-5 rounded-xl border border-slate-200 shadow-sm lg:col-span-2">
-                    <div class="flex items-center justify-between mb-4">
-                        <h3 class="font-bold text-slate-800 text-sm sm:text-base flex items-center gap-2">
-                            <i data-lucide="trending-up" class="w-4 h-4 text-blue-600"></i>
-                            Evolución Mensual de Atenciones
-                        </h3>
-                        <span class="text-xs text-slate-400">Enero a Diciembre</span>
-                    </div>
-                    <div class="h-64 sm:h-80 relative chart-container">
-                        <canvas id="chartTrend"></canvas>
-                    </div>
-                </div>
-
-                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-                    <div class="flex items-center justify-between mb-4">
-                        <h3 class="font-bold text-slate-800 text-sm sm:text-base flex items-center gap-2">
-                            <i data-lucide="user-check" class="w-4 h-4 text-indigo-600"></i>
-                            Producción por Médico (Top Atenciones)
-                        </h3>
-                    </div>
-                    <div class="h-64 sm:h-80 relative chart-container">
-                        <canvas id="chartMedicos"></canvas>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Diagnósticos Recurrentes -->
-            <div class="print-page-break print-grid-3 grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div class="print-col-span-2 bg-white p-5 rounded-xl border border-slate-200 shadow-sm lg:col-span-2">
-                    <div class="flex items-center justify-between mb-4">
-                        <h3 class="font-bold text-slate-800 text-sm sm:text-base flex items-center gap-2">
-                            <i data-lucide="alert-circle" class="w-4 h-4 text-rose-600"></i>
-                            Top Diagnósticos Recurrentes (Código CIE-10 + Nombre)
-                        </h3>
-                    </div>
-                    <div class="h-72 relative chart-container">
-                        <canvas id="chartDiagnosticos"></canvas>
-                    </div>
-                </div>
-
-                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+            <div class="bg-white p-4 rounded-xl border border-amber-200 bg-amber-50/20 shadow-sm">
+                <div class="flex items-center justify-between">
                     <div>
-                        <h3 class="font-bold text-slate-800 text-sm mb-3 flex items-center gap-2">
-                            <i data-lucide="list-ordered" class="w-4 h-4 text-amber-600"></i>
-                            Ranking de Diagnósticos
-                        </h3>
-                        <div class="overflow-y-auto max-h-60 pr-1">
-                            <ul id="listDiagnosticos" class="space-y-2 text-xs"></ul>
-                        </div>
+                        <p class="text-xs font-semibold text-amber-700 uppercase">Tiempo Prioridad II</p>
+                        <h3 id="kpiTimeP2" class="text-xl font-bold text-amber-900 mt-1">-</h3>
+                    </div>
+                    <div class="p-2.5 bg-amber-100 text-amber-700 rounded-xl">
+                        <i data-lucide="clock" class="w-5 h-5"></i>
                     </div>
                 </div>
+                <p id="kpiCountP2" class="mt-2 text-[10px] text-amber-600 font-medium">Casos P2</p>
             </div>
 
-            <!-- Charts Grid Row 2 -->
-            <div class="print-grid-3 grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-                    <h3 class="font-bold text-slate-800 text-sm sm:text-base mb-4 flex items-center gap-2">
-                        <i data-lucide="building" class="w-4 h-4 text-cyan-600"></i> Distribución por Adscripción
-                    </h3>
-                    <div class="h-64 relative chart-container">
-                        <canvas id="chartEstablecimientos"></canvas>
-                    </div>
-                </div>
-
-                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-                    <h3 class="font-bold text-slate-800 text-sm sm:text-base mb-4 flex items-center gap-2">
-                        <i data-lucide="layers" class="w-4 h-4 text-emerald-600"></i> Atenciones por Tópico
-                    </h3>
-                    <div class="h-64 relative chart-container">
-                        <canvas id="chartTopicos"></canvas>
-                    </div>
-                </div>
-
-                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-                    <h3 class="font-bold text-slate-800 text-sm sm:text-base mb-4 flex items-center gap-2">
-                        <i data-lucide="pie-chart" class="w-4 h-4 text-rose-600"></i> Distribución por Prioridad
-                    </h3>
-                    <div class="h-64 relative flex items-center justify-center chart-container">
-                        <canvas id="chartPrioridad"></canvas>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Data Table Section -->
-            <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-                <div class="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-4">
+            <div class="bg-white p-4 rounded-xl border border-blue-200 bg-blue-50/20 shadow-sm">
+                <div class="flex items-center justify-between">
                     <div>
-                        <h3 class="font-bold text-slate-800 text-sm sm:text-base">Resumen de Atenciones</h3>
-                        <p class="text-xs text-slate-500">Consolidado por Tópico (Ene - Dic)</p>
+                        <p class="text-xs font-semibold text-blue-700 uppercase">Tiempo Prioridad III</p>
+                        <h3 id="kpiTimeP3" class="text-xl font-bold text-blue-900 mt-1">-</h3>
                     </div>
-                    <input type="text" id="tableSearch" placeholder="Buscar tópico en esta tabla..." class="no-print bg-slate-50 border border-slate-300 text-slate-700 text-xs rounded-lg px-3 py-1.5 focus:ring-2 focus:ring-blue-500 focus:outline-none w-full sm:w-64">
-                </div>
-
-                <div class="overflow-x-auto">
-                    <table class="w-full text-xs text-left text-slate-600">
-                        <thead class="bg-slate-100 text-slate-700 font-semibold uppercase tracking-wider border-b border-slate-200">
-                            <tr>
-                                <th class="py-3 px-3">Establecimiento</th>
-                                <th class="py-3 px-3">Tópico</th>
-                                <th class="py-3 px-2 text-right">Ene</th>
-                                <th class="py-3 px-2 text-right">Feb</th>
-                                <th class="py-3 px-2 text-right">Mar</th>
-                                <th class="py-3 px-2 text-right">Abr</th>
-                                <th class="py-3 px-2 text-right">May</th>
-                                <th class="py-3 px-2 text-right">Jun</th>
-                                <th class="py-3 px-2 text-right">Jul</th>
-                                <th class="py-3 px-2 text-right">Ago</th>
-                                <th class="py-3 px-2 text-right">Set</th>
-                                <th class="py-3 px-2 text-right">Oct</th>
-                                <th class="py-3 px-2 text-right">Nov</th>
-                                <th class="py-3 px-2 text-right">Dic</th>
-                                <th class="py-3 px-3 text-right font-bold text-blue-950 bg-slate-200/80">Total</th>
-                            </tr>
-                        </thead>
-                        <tbody id="tableBody" class="divide-y divide-slate-100">
-                            <tr><td colspan="15" class="text-center py-6 text-slate-400">Sin datos cargados</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-                
-                <div id="tablePagination" class="no-print p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
-                    <span id="pageInfo">Mostrando 0 de 0 filas</span>
-                    <div class="flex space-x-2">
-                        <button id="btnPrev" class="px-3 py-1 bg-white border border-slate-300 rounded hover:bg-slate-100 disabled:opacity-50">Anterior</button>
-                        <button id="btnNext" class="px-3 py-1 bg-white border border-slate-300 rounded hover:bg-slate-100 disabled:opacity-50">Siguiente</button>
+                    <div class="p-2.5 bg-blue-100 text-blue-700 rounded-xl">
+                        <i data-lucide="timer" class="w-5 h-5"></i>
                     </div>
                 </div>
+                <p id="kpiCountP3" class="mt-2 text-[10px] text-blue-600 font-medium">Casos P3</p>
             </div>
+
         </div>
 
-        <!-- ===================================================================================== -->
-        <!-- SISTEMA 2: VIGILANCIA EPIDEMIOLÓGICA Y SEGUIMIENTO DE DENGUE (DESAGREGADO E ÍNTEGRO)   -->
-        <!-- ===================================================================================== -->
-        <div id="viewDengueSystem" class="hidden space-y-6">
+        <!-- ========================================================================= -->
+        <!-- BLOQUE INTEGRAL 1: SALA SITUACIONAL DE DENGUE, FEBRILES Y HOSPITALIZADOS  -->
+        <!-- ========================================================================= -->
+        <div class="space-y-6">
 
-            <!-- KPI Cards Grid Exclusivo de Dengue (Mismo diseño exacto que General) -->
-            <div class="print-grid-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-                <div class="bg-white p-4 rounded-xl border border-rose-200 shadow-sm">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <p class="text-xs font-medium text-rose-700 uppercase">Total Atenciones Dengue</p>
-                            <h3 id="dengueKpiTotal" class="text-xl font-bold text-slate-900 mt-1">0</h3>
-                        </div>
-                        <div class="p-2.5 bg-rose-50 text-rose-600 rounded-xl">
-                            <i data-lucide="bug" class="w-5 h-5"></i>
-                        </div>
-                    </div>
-                    <p id="dengueKpiSub" class="mt-2 text-[11px] text-rose-700 font-medium">A97.0: 0 | A97.1: 0 | A97.2: 0</p>
-                </div>
-
-                <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <p class="text-xs font-medium text-slate-500 uppercase">IPRESS Mayor Carga</p>
-                            <h3 id="dengueKpiTopCentro" class="text-sm font-bold text-slate-900 mt-1 truncate max-w-[130px]">H.I ALBRECHT</h3>
-                        </div>
-                        <div class="p-2.5 bg-indigo-50 text-indigo-600 rounded-xl">
-                            <i data-lucide="building-2" class="w-5 h-5"></i>
-                        </div>
-                    </div>
-                    <p id="dengueKpiTopCentroVal" class="mt-2 text-[11px] text-slate-500">0 casos Dengue</p>
-                </div>
-
-                <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <p class="text-xs font-medium text-slate-500 uppercase">Tópico Líder Dengue</p>
-                            <h3 id="dengueKpiTopTopico" class="text-sm font-bold text-slate-900 mt-1 truncate max-w-[130px]">-</h3>
-                        </div>
-                        <div class="p-2.5 bg-cyan-50 text-cyan-600 rounded-xl">
-                            <i data-lucide="stethoscope" class="w-5 h-5"></i>
-                        </div>
-                    </div>
-                    <p id="dengueKpiTopTopicoVal" class="mt-2 text-[11px] text-slate-500">0 atenciones</p>
-                </div>
-
-                <div class="bg-white p-4 rounded-xl border border-amber-200 bg-amber-50/20 shadow-sm">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <p class="text-xs font-semibold text-amber-700 uppercase">Tiempo Dengue P2</p>
-                            <h3 id="dengueKpiTimeP2" class="text-xl font-bold text-amber-900 mt-1">-</h3>
-                        </div>
-                        <div class="p-2.5 bg-amber-100 text-amber-700 rounded-xl">
-                            <i data-lucide="clock" class="w-5 h-5"></i>
-                        </div>
-                    </div>
-                    <p id="dengueKpiCountP2" class="mt-2 text-[10px] text-amber-600 font-medium">Casos Dengue P2</p>
-                </div>
-
-                <div class="bg-white p-4 rounded-xl border border-blue-200 bg-blue-50/20 shadow-sm">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <p class="text-xs font-semibold text-blue-700 uppercase">Tiempo Dengue P3</p>
-                            <h3 id="dengueKpiTimeP3" class="text-xl font-bold text-blue-900 mt-1">-</h3>
-                        </div>
-                        <div class="p-2.5 bg-blue-100 text-blue-700 rounded-xl">
-                            <i data-lucide="timer" class="w-5 h-5"></i>
-                        </div>
-                    </div>
-                    <p id="dengueKpiCountP3" class="mt-2 text-[10px] text-blue-600 font-medium">Casos Dengue P3</p>
-                </div>
-            </div>
-
-            <!-- ========================================================================= -->
-            <!-- NUEVO MÓDULO 1: REPORTE EJECUTIVO OFICIAL POR IPRESS CON SEGUIMIENTO DÍA POR DÍA -->
-            <div class="bg-white rounded-xl border-2 border-slate-300 shadow-md overflow-hidden">
-                <div class="p-4 sm:p-5 bg-gradient-to-r from-slate-900 via-rose-950 to-slate-900 text-white flex flex-wrap items-center justify-between gap-4">
-                    <div>
-                        <div class="flex items-center gap-2">
-                            <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-amber-400 text-slate-950 rounded-full">Cuadro Oficial · Seguimiento Diario por IPRESS</span>
-                            <h3 class="font-bold text-base sm:text-lg">
-                                Reporte Diario de Atenciones Dengue (A97.0 / A97.1) y Fiebre (R50.9) por Servicio
-                            </h3>
-                        </div>
-                        <p class="text-xs text-slate-300 mt-1">
-                            Seguimiento evolutivo <span class="text-amber-300 font-semibold">día por día</span> desagregado en <span class="text-amber-300 font-semibold">Emergencia (Tópico y S. Observa.)</span> y <span class="text-cyan-300 font-semibold">Hospitalización (Pediatría, Medicina, Gineco, Cirugía)</span>
-                        </p>
-                    </div>
-                    <div class="no-print flex flex-wrap items-center gap-2">
-                        <select id="reportViewMode" class="bg-slate-800 text-amber-300 font-bold text-xs border border-amber-400/50 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-amber-400">
-                            <option value="DAILY_3">📅 Últimos 3 Días (Comparativo Diario)</option>
-                            <option value="DAILY_5">📅 Últimos 5 Días (Día por Día)</option>
-                            <option value="DAILY_7">📅 Últimos 7 Días (Semana Día a Día)</option>
-                            <option value="DAILY_ALL_MONTH">📅 Todos los Días del Mes Filtrado</option>
-                            <option value="SINGLE_DATE">📌 Un Día Específico</option>
-                            <option value="CONSOLIDATED">📊 Consolidado Total del Periodo</option>
-                        </select>
-                        <input type="date" id="reportExactDate" title="Seleccionar fecha específica" class="hidden bg-slate-800 text-white text-xs border border-slate-600 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-amber-400">
-                        <button id="btnExportOfficialMatrix" type="button" class="px-3 py-1.5 text-xs bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow">
-                            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
-                            <span>Exportar Cuadros Excel</span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Resumen Comparativo Rápido Día a Día -->
-                <div id="dailyEvolutionStrip" class="px-5 py-3 bg-amber-50/70 border-b border-amber-200 flex flex-wrap items-center justify-between gap-3 text-xs">
-                    <div class="flex items-center gap-2 font-bold text-slate-800">
-                        <i data-lucide="calendar-days" class="w-4 h-4 text-rose-600"></i>
-                        <span id="officialReportIpressBanner">IPRESS: TODAS LAS IPRESS ADSCRITAS</span>
-                    </div>
-                    <div id="dailySummaryPills" class="flex flex-wrap items-center gap-2"></div>
-                </div>
-
-                <!-- Contenedor donde se renderizan los cuadros diarios apilados (igual al formato de la imagen) -->
-                <div id="officialDailyMatricesContainer" class="p-5 bg-slate-50/70 space-y-6">
-                    <div class="text-center py-6 text-slate-400 text-xs">Cargando seguimiento diario por IPRESS...</div>
-                </div>
-            </div>
-
-            <!-- NUEVO MÓDULO 2: MAPA GEOGRÁFICO Y CERCO EPIDEMIOLÓGICO CON AEDES AEGYPTI   -->
-            <!-- ========================================================================= -->
-            <div class="bg-white rounded-xl border-2 border-rose-300 shadow-md overflow-hidden">
-                <div class="p-4 sm:p-5 bg-gradient-to-r from-rose-950 via-red-900 to-slate-900 text-white flex flex-wrap items-center justify-between gap-4">
-                    <div>
-                        <div class="flex items-center gap-2">
-                            <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-rose-500 text-white rounded-full animate-pulse">Georreferenciación · Control Vectorial</span>
-                            <h3 class="font-bold text-base sm:text-lg flex items-center gap-2">
-                                <span>Mapa Epidemiológico de Cerco Vectorial (Aedes aegypti) por IPRESS y Dirección</span>
-                            </h3>
-                        </div>
-                        <p class="text-xs text-rose-100 mt-1">
-                            Anillos de cerco epidemiológico (<span class="font-semibold text-rose-300">100m Foco Crítico</span>, <span class="font-semibold text-amber-300">200m Perifoco</span> y <span class="font-semibold text-cyan-300">400m Vigilancia Entomológica</span>) geolocalizados por IPRESS adscrita y dirección del paciente
-                        </p>
-                    </div>
-                    <div class="no-print flex flex-wrap items-center gap-2">
-                        <select id="mapCercoRadius" class="bg-slate-900/90 text-white text-xs border border-rose-400/40 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-rose-400">
-                            <option value="ALL">Todos los Anillos (100m / 200m / 400m)</option>
-                            <option value="100">Solo Anillo 1: Cerco Directo (100m)</option>
-                            <option value="200">Anillos 1 y 2: Cerco + Perifoco (200m)</option>
-                            <option value="400">Cerco Extendido Completo (400m)</option>
-                        </select>
-                        <button id="btnCenterMap" type="button" class="px-3 py-1.5 text-xs bg-rose-500 hover:bg-rose-400 text-white font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow">
-                            <i data-lucide="crosshair" class="w-3.5 h-3.5"></i>
-                            <span>Centrar Mapa</span>
-                        </button>
-                    </div>
-                </div>
-
-                <div class="p-5 grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <!-- Lienzo del Mapa Interactivo -->
-                    <div class="lg:col-span-2 flex flex-col">
-                        <div id="dengueGeoMap" class="w-full h-[440px] rounded-xl border-2 border-slate-300 shadow-inner bg-slate-100"></div>
-                        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
-                            <div class="flex flex-wrap items-center gap-3">
-                                <span class="flex items-center gap-1.5 font-semibold"><span class="w-3 h-3 rounded-full bg-rose-600 inline-block"></span> Foco Activo / Vector Aedes (100m)</span>
-                                <span class="flex items-center gap-1.5 font-semibold"><span class="w-3 h-3 rounded-full bg-amber-500 inline-block"></span> Anillo Perifoco (200m)</span>
-                                <span class="flex items-center gap-1.5 font-semibold"><span class="w-3 h-3 rounded-full bg-cyan-500 inline-block"></span> Vigilancia Febril (400m)</span>
-                            </div>
-                            <span class="text-slate-500 italic">Clic en el ícono del zancudo para ver acción vectorial</span>
-                        </div>
-                    </div>
-
-                    <!-- Panel de Acción Vectorial y Direcciones por IPRESS -->
-                    <div class="lg:col-span-1 flex flex-col justify-between bg-rose-50/40 p-4 rounded-xl border border-rose-200">
-                        <div>
-                            <h4 class="font-bold text-rose-950 text-xs sm:text-sm flex items-center gap-1.5 mb-1">
-                                <i data-lucide="shield-alert" class="w-4 h-4 text-rose-600"></i>
-                                Priorización de Cerco Entomológico por IPRESS
-                            </h4>
-                            <p class="text-[11px] text-slate-600 mb-3">
-                                Focos geolocalizados con casos Dengue (A97.x), febriles (R50.9) y direcciones registradas en el TXT
-                            </p>
-                            <div id="cercoActionList" class="space-y-2.5 max-h-[340px] overflow-y-auto pr-1 text-xs">
-                                <div class="text-center py-6 text-slate-400">Calculando radios de cerco epidemiológico...</div>
-                            </div>
-                        </div>
-                        <div class="mt-3 pt-2.5 border-t border-rose-200 text-[11px] text-slate-700 flex items-center justify-between">
-                            <span>Focos con intervención inmediata:</span>
-                            <strong id="lblCercoTotalFocos" class="text-rose-800">0 IPRESS</strong>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- ========================================================================= -->
-            <!-- BLOQUE INTEGRAL: SALA SITUACIONAL DE DENGUE, FEBRILES Y HOSPITALIZADOS    -->
-            <!-- ========================================================================= -->
+            <!-- 1A. RADAR DE DENGUE Y SÍNDROMES FEBRILES EN EMERGENCIA -->
             <div class="bg-white rounded-xl border-2 border-rose-200 shadow-md overflow-hidden">
                 <div class="p-4 sm:p-5 bg-gradient-to-r from-rose-900 via-red-900 to-slate-900 text-white flex flex-wrap items-center justify-between gap-4">
                     <div>
@@ -1077,7 +482,7 @@
                     </div>
                 </div>
 
-                <!-- CURVA HORARIA DE ATENCIÓN DE PACIENTES FEBRILES (00h - 23h) -->
+                <!-- CURVA HORARIA DE ATENCIÓN DE PACIENTES FEBRILES (00h - 23h) Y DETECCIÓN DE PICOS -->
                 <div class="p-5 bg-gradient-to-b from-white to-rose-50/25 grid grid-cols-1 lg:grid-cols-3 gap-6 border-b border-rose-100">
                     <div class="lg:col-span-2 flex flex-col">
                         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -1184,114 +589,7 @@
                 </div>
             </div>
 
-            <!-- SECCIÓN OFICIAL GCOP EXCLUSIVA PARA DENGUE (TIEMPOS DE ATENCIÓN P2 y P3 EN DENGUE) -->
-            <div class="bg-white rounded-xl border border-rose-200 shadow-md overflow-hidden">
-                <div class="p-5 bg-gradient-to-r from-rose-900 to-amber-950 text-white flex flex-wrap items-center justify-between gap-4">
-                    <div>
-                        <h3 class="font-bold text-base sm:text-lg flex items-center gap-2">
-                            <i data-lucide="gauge" class="w-5 h-5 text-amber-300"></i>
-                            <span>Tiempo de Atención en Tópico — Pacientes Dengue (Prioridades II y III)</span>
-                        </h3>
-                        <p class="text-xs text-rose-200 mt-0.5">
-                            Meta Estándar Dengue: <span class="font-semibold text-amber-300">Prioridad II (Con signos alarma): 10 Min</span> // <span class="font-semibold text-cyan-300">Prioridad III: 20 Min</span>
-                        </p>
-                    </div>
-
-                    <div class="no-print flex flex-wrap items-center gap-2">
-                        <div class="bg-rose-950/70 p-1 rounded-lg border border-rose-400/30 flex text-xs">
-                            <button id="btnDengueViewTopic" type="button" class="px-3 py-1.5 rounded-md font-semibold bg-amber-400 text-slate-950 transition-all shadow">
-                                Por Tópico
-                            </button>
-                            <button id="btnDengueViewDoctor" type="button" class="px-3 py-1.5 rounded-md font-semibold text-rose-200 hover:text-white transition-all">
-                                Por Médico (Auditoría)
-                            </button>
-                        </div>
-
-                        <select id="dengueEvalPrioFilter" class="bg-rose-950 text-white text-xs border border-rose-400/40 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-amber-400">
-                            <option value="BOTH">Prioridades II y III (Ambas)</option>
-                            <option value="P2">Solo Prioridad II (Meta 10 min)</option>
-                            <option value="P3">Solo Prioridad III (Meta 20 min)</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="overflow-x-auto">
-                    <table class="w-full text-xs text-left">
-                        <thead class="bg-rose-50 text-slate-700 font-semibold uppercase tracking-wider border-b border-rose-100">
-                            <tr>
-                                <th id="dengueEvalColHeader" class="py-3 px-4">TÓPICO / SERVICIO (SOLO DENGUE)</th>
-                                <th class="py-3 px-4 text-right">Suma T.Ate (Min.)</th>
-                                <th class="py-3 px-4 text-right">Pac. Dengue P.IIyIII</th>
-                                <th class="py-3 px-4 text-center">Meta Máx.</th>
-                                <th class="py-3 px-4 text-center font-bold text-rose-950 bg-rose-100/70">T.Ate Tópico ↓</th>
-                                <th class="py-3 px-4 text-center">Estado / Desempeño</th>
-                            </tr>
-                        </thead>
-                        <tbody id="dengueEvalTableBody" class="divide-y divide-slate-100 font-medium">
-                            <tr><td colspan="6" class="text-center py-6 text-slate-400">Cargando tiempos de Dengue...</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <!-- Gráficos Analíticos Exclusivos de Dengue (Evolución Mensual, Médicos, IPRESS, Tópicos, Prioridades) -->
-            <div class="print-grid-3 grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div class="print-col-span-2 bg-white p-5 rounded-xl border border-rose-200 shadow-sm lg:col-span-2">
-                    <div class="flex items-center justify-between mb-4">
-                        <h3 class="font-bold text-slate-800 text-sm sm:text-base flex items-center gap-2">
-                            <i data-lucide="trending-up" class="w-4 h-4 text-rose-600"></i>
-                            Evolución Mensual de Casos Dengue (A97.x)
-                        </h3>
-                        <span class="text-xs text-slate-400">Enero a Diciembre</span>
-                    </div>
-                    <div class="h-64 sm:h-72 relative chart-container">
-                        <canvas id="chartDengueTrend"></canvas>
-                    </div>
-                </div>
-
-                <div class="bg-white p-5 rounded-xl border border-rose-200 shadow-sm">
-                    <div class="flex items-center justify-between mb-4">
-                        <h3 class="font-bold text-slate-800 text-sm sm:text-base flex items-center gap-2">
-                            <i data-lucide="user-check" class="w-4 h-4 text-amber-600"></i>
-                            Médicos con Mayor Atención Dengue
-                        </h3>
-                    </div>
-                    <div class="h-64 sm:h-72 relative chart-container">
-                        <canvas id="chartDengueMedicos"></canvas>
-                    </div>
-                </div>
-            </div>
-
-            <div class="print-grid-3 grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div class="bg-white p-5 rounded-xl border border-rose-200 shadow-sm">
-                    <h3 class="font-bold text-slate-800 text-sm sm:text-base mb-4 flex items-center gap-2">
-                        <i data-lucide="building" class="w-4 h-4 text-rose-600"></i> Dengue por IPRESS Adscrita
-                    </h3>
-                    <div class="h-64 relative chart-container">
-                        <canvas id="chartDengueEstablecimientos"></canvas>
-                    </div>
-                </div>
-
-                <div class="bg-white p-5 rounded-xl border border-rose-200 shadow-sm">
-                    <h3 class="font-bold text-slate-800 text-sm sm:text-base mb-4 flex items-center gap-2">
-                        <i data-lucide="layers" class="w-4 h-4 text-amber-600"></i> Dengue por Tópico de Atención
-                    </h3>
-                    <div class="h-64 relative chart-container">
-                        <canvas id="chartDengueTopicos"></canvas>
-                    </div>
-                </div>
-
-                <div class="bg-white p-5 rounded-xl border border-rose-200 shadow-sm">
-                    <h3 class="font-bold text-slate-800 text-sm sm:text-base mb-4 flex items-center gap-2">
-                        <i data-lucide="pie-chart" class="w-4 h-4 text-rose-600"></i> Dengue por Prioridad Triaje
-                    </h3>
-                    <div class="h-64 relative flex items-center justify-center chart-container">
-                        <canvas id="chartDenguePrioridad"></canvas>
-                    </div>
-                </div>
-            </div>
-
-            <!-- CENSO HOSPITALARIO Y CONTROL DE EGRESOS SOLO DE DENGUE (A97.x) -->
+            <!-- 1B. CENSO HOSPITALARIO Y CONTROL DE EGRESOS SOLO DE DENGUE (A97.x) - DEBAJO DE FEBRILES -->
             <div id="hospitalizacionSection" class="bg-white rounded-xl border-2 border-amber-300 shadow-md overflow-hidden">
                 <div class="p-4 sm:p-5 bg-gradient-to-r from-amber-950 via-rose-950 to-slate-900 text-white flex flex-wrap items-center justify-between gap-4">
                     <div>
@@ -1475,53 +773,404 @@
                     </div>
                 </div>
             </div>
+        </div>
 
-            <!-- Tabla Consolidada Mensual Exclusiva de Dengue -->
-            <div class="bg-white rounded-xl border border-rose-200 shadow-sm overflow-hidden">
-                <div class="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-4">
-                    <div>
-                        <h3 class="font-bold text-slate-800 text-sm sm:text-base">Consolidado Mensual de Casos Dengue (A97.x) por IPRESS y Tópico</h3>
-                        <p class="text-xs text-slate-500">Seguimiento mensualizado exclusivo de Dengue (Ene - Dic)</p>
+        <!-- SEPARADOR VISUAL: EMERGENCIA GENERAL -->
+        <div class="relative py-2">
+            <div class="absolute inset-0 flex items-center" aria-hidden="true">
+                <div class="w-full border-t-2 border-slate-300"></div>
+            </div>
+            <div class="relative flex justify-center">
+                <span class="bg-slate-100 border border-slate-300 px-4 py-1 rounded-full text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2 shadow-2xs">
+                    <i data-lucide="hospital" class="w-4 h-4 text-blue-700"></i>
+                    <span>Módulo General de Atenciones en Emergencia (Todas las Patologías)</span>
+                </span>
+            </div>
+        </div>
+
+        <!-- ========================================================================= -->
+        <!-- BLOQUE 2: EMERGENCIA GENERAL (FLUJO HORARIO TOTAL, TURNOS, GCOP Y TOPS)   -->
+        <!-- ========================================================================= -->
+
+        <!-- SECCIÓN: CURVA HORARIA Y HORAS PUNTA DEL TOTAL DE ATENCIONES EN EMERGENCIA -->
+        <div class="bg-white rounded-xl border-2 border-blue-200 shadow-md overflow-hidden">
+            <div class="p-4 sm:p-5 bg-gradient-to-r from-blue-950 via-indigo-950 to-slate-900 text-white flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-cyan-500 text-slate-950 rounded-full">Demanda Total</span>
+                        <h3 class="font-bold text-base sm:text-lg flex items-center gap-2">
+                            <span>Flujo Horario Total de Atenciones en Emergencia y Horas Punta</span>
+                        </h3>
                     </div>
-                    <input type="text" id="dengueTableSearch" placeholder="Buscar IPRESS o tópico..." class="no-print bg-slate-50 border border-slate-300 text-slate-700 text-xs rounded-lg px-3 py-1.5 focus:ring-2 focus:ring-rose-500 focus:outline-none w-full sm:w-64">
+                    <p class="text-xs text-blue-200 mt-1">
+                        Comportamiento horario global (<span class="font-semibold text-cyan-300">00:00 a 23:59 hrs</span>) de todos los pacientes atendidos para dimensionamiento de turnos, triaje y tópicos
+                    </p>
+                </div>
+                <div class="no-print flex flex-wrap items-center gap-2">
+                    <select id="totalPeakMode" class="bg-slate-900/90 text-white text-xs border border-cyan-400/40 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-cyan-400">
+                        <option value="TOP6">Top 6 Horas Punta</option>
+                        <option value="TOP8">Top 8 Horas Punta</option>
+                        <option value="HIGH_ONLY">Solo Horas sobre Umbral Alto</option>
+                        <option value="TOP12">Top 12 Horas Mayor Demanda</option>
+                    </select>
+                    <button id="btnExportTotalHorario" class="px-3 py-1.5 text-xs bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                        <span>Exportar Excel Horario</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Curva Horaria 00h - 23h del Total de Atenciones -->
+            <div class="p-5 bg-gradient-to-b from-white to-blue-50/30 grid grid-cols-1 lg:grid-cols-3 gap-6 border-b border-blue-100">
+                <div class="lg:col-span-2 flex flex-col">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div>
+                            <h4 class="font-bold text-slate-800 text-xs sm:text-sm flex items-center gap-1.5">
+                                <i data-lucide="clock-4" class="w-4 h-4 text-blue-600"></i>
+                                Curva Horaria del Total de Atenciones en Emergencia (00:00 a 23:59 hrs)
+                            </h4>
+                            <p class="text-[11px] text-slate-500">Distribución horaria global (HORA_ATEN) — Puntos azul oscuro indican franjas de alta demanda asistencial</p>
+                        </div>
+                        <span id="lblTotalHoraPicoBadge" class="text-[11px] font-bold bg-blue-700 text-white px-2.5 py-1 rounded-full shadow-xs">
+                            Hora Pico: -
+                        </span>
+                    </div>
+                    <div class="h-64 relative chart-container">
+                        <canvas id="chartTotalHorario"></canvas>
+                    </div>
                 </div>
 
-                <div class="overflow-x-auto">
-                    <table class="w-full text-xs text-left text-slate-600">
-                        <thead class="bg-rose-50 text-rose-950 font-semibold uppercase tracking-wider border-b border-rose-200">
-                            <tr>
-                                <th class="py-3 px-3">IPRESS Adscripción</th>
-                                <th class="py-3 px-3">Tópico</th>
-                                <th class="py-3 px-2 text-right">Ene</th>
-                                <th class="py-3 px-2 text-right">Feb</th>
-                                <th class="py-3 px-2 text-right">Mar</th>
-                                <th class="py-3 px-2 text-right">Abr</th>
-                                <th class="py-3 px-2 text-right">May</th>
-                                <th class="py-3 px-2 text-right">Jun</th>
-                                <th class="py-3 px-2 text-right">Jul</th>
-                                <th class="py-3 px-2 text-right">Ago</th>
-                                <th class="py-3 px-2 text-right">Set</th>
-                                <th class="py-3 px-2 text-right">Oct</th>
-                                <th class="py-3 px-2 text-right">Nov</th>
-                                <th class="py-3 px-2 text-right">Dic</th>
-                                <th class="py-3 px-3 text-right font-bold text-rose-950 bg-rose-100/80">Total</th>
-                            </tr>
-                        </thead>
-                        <tbody id="dengueTableBody" class="divide-y divide-slate-100">
-                            <tr><td colspan="15" class="text-center py-6 text-slate-400">Sin datos de Dengue cargados</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-
-                <div id="dengueTablePagination" class="no-print p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
-                    <span id="denguePageInfo">Mostrando 0 de 0 filas</span>
-                    <div class="flex space-x-2">
-                        <button id="btnDenguePrev" class="px-3 py-1 bg-white border border-slate-300 rounded hover:bg-slate-100 disabled:opacity-50">Anterior</button>
-                        <button id="btnDengueNext" class="px-3 py-1 bg-white border border-slate-300 rounded hover:bg-slate-100 disabled:opacity-50">Siguiente</button>
+                <div class="lg:col-span-1 flex flex-col justify-between bg-blue-50/70 p-4 rounded-xl border border-blue-200">
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <h4 class="font-bold text-blue-950 text-xs sm:text-sm flex items-center gap-1.5">
+                                <i data-lucide="trending-up" class="w-4 h-4 text-blue-600"></i>
+                                Horas Críticas Generales (Dónde es Alto)
+                            </h4>
+                            <span id="lblTotalUmbralAlto" class="text-[10px] font-semibold bg-white text-blue-800 border border-blue-200 px-2 py-0.5 rounded-full">
+                                Umbral alto: -
+                            </span>
+                        </div>
+                        <p class="text-[11px] text-slate-600 mb-3">Franjas con mayor volumen total de ingresos en emergencia</p>
+                        <ul id="listTotalHorasPico" class="space-y-2 text-xs">
+                            <li class="text-slate-400 text-center py-4">Analizando distribución horaria total...</li>
+                        </ul>
+                    </div>
+                    <div class="mt-3 pt-2.5 border-t border-blue-200/80 text-[11px] text-slate-700 flex items-center justify-between">
+                        <span>Promedio por hora (24h):</span>
+                        <strong id="lblTotalPromedioHora" class="text-blue-900">0.0 pac/hora</strong>
                     </div>
                 </div>
             </div>
 
+            <!-- Horas Punta del Total de Atenciones por Prioridad -->
+            <div class="p-5 bg-slate-50/70 grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 flex flex-col bg-white p-4 rounded-xl border border-blue-200 shadow-xs">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div>
+                            <h4 class="font-bold text-slate-900 text-xs sm:text-sm flex items-center gap-1.5">
+                                <i data-lucide="bar-chart-3" class="w-4 h-4 text-indigo-600"></i>
+                                Horas Punta del Total de Atenciones por Prioridad de Triaje
+                            </h4>
+                            <p class="text-[11px] text-slate-500">
+                                Desglose de las horas de mayor afluencia según gravedad: Críticos (P1/P2), Urgencia Mayor (P3) y Urgencia Menor/Consulta (P4/P5)
+                            </p>
+                        </div>
+                    </div>
+                    <div class="h-64 relative chart-container">
+                        <canvas id="chartTotalHorasPunta"></canvas>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-1 flex flex-col justify-between bg-white p-4 rounded-xl border border-blue-200 shadow-xs">
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <h4 class="font-bold text-slate-900 text-xs sm:text-sm flex items-center gap-1.5">
+                                <i data-lucide="clipboard-list" class="w-4 h-4 text-blue-600"></i>
+                                Control Operativo en Horas Punta
+                            </h4>
+                            <span id="lblTotalPeakShare" class="text-[10px] font-bold bg-blue-100 text-blue-900 px-2 py-0.5 rounded-full">
+                                Concentra 0.0%
+                            </span>
+                        </div>
+                        <p class="text-[11px] text-slate-500 mb-2.5">Carga asistencial total, casos P1/P2 y saturación por hora</p>
+                        <div class="overflow-x-auto overflow-y-auto max-h-56 border border-slate-200 rounded-lg">
+                            <table class="w-full text-[11px] text-left text-slate-600">
+                                <thead class="bg-blue-950 text-white font-semibold uppercase tracking-wider sticky top-0 z-10">
+                                    <tr>
+                                        <th class="py-2 px-2">Hora Punta</th>
+                                        <th class="py-2 px-1.5 text-right text-amber-300">P1/P2</th>
+                                        <th class="py-2 px-1.5 text-right text-cyan-200">P3</th>
+                                        <th class="py-2 px-1.5 text-right">Total</th>
+                                        <th class="py-2 px-2 text-center">Nivel</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbodyTotalHorasPunta" class="divide-y divide-slate-100">
+                                    <tr><td colspan="5" class="text-center py-5 text-slate-400">Calculando horas punta...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="mt-2.5 pt-2 border-t border-slate-100 text-[10px] text-slate-600 flex items-center justify-between">
+                        <span>Tópico líder en hora punta:</span>
+                        <strong id="lblTotalTopicoPunta" class="text-blue-900 truncate max-w-[155px]">-</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECCIÓN ESTADÍSTICA POR TURNOS (MAÑANA, TARDE Y NOCHE) Y DIAGNÓSTICOS -->
+        <div class="bg-white rounded-xl border border-indigo-200 shadow-md overflow-hidden">
+            <div class="p-5 bg-gradient-to-r from-slate-900 via-blue-950 to-indigo-950 text-white flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h3 class="font-bold text-base sm:text-lg flex items-center gap-2">
+                        <i data-lucide="clock-3" class="w-5 h-5 text-cyan-400"></i>
+                        <span>Atenciones por Turnos (Mañana, Tarde y Noche) y Perfil Diagnóstico</span>
+                    </h3>
+                    <p class="text-xs text-slate-300 mt-0.5">
+                        Mañana: <span class="text-amber-300 font-semibold">08:00 - 13:59</span> |
+                        Tarde: <span class="text-cyan-300 font-semibold">14:00 - 19:59</span> |
+                        Guardia Noche: <span class="text-indigo-300 font-semibold">20:00 - 07:59</span>
+                    </p>
+                </div>
+                <div class="no-print flex items-center gap-2">
+                    <select id="turnoDiagTopLimit" class="bg-slate-800 text-white text-xs border border-slate-600 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-cyan-400">
+                        <option value="10">Top 10 Diagnósticos</option>
+                        <option value="15">Top 15 Diagnósticos</option>
+                        <option value="25">Top 25 Diagnósticos</option>
+                        <option value="ALL">Todos los Diagnósticos</option>
+                    </select>
+                    <button id="btnExportTurnos" class="px-3 py-1.5 text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-lg transition-colors flex items-center gap-1.5 shadow">
+                        <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+                        <span>Exportar Excel</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-5 grid grid-cols-1 lg:grid-cols-3 gap-6 border-b border-slate-100">
+                <!-- Gráfico de Distribución por Turno -->
+                <div class="lg:col-span-1 flex flex-col justify-between bg-slate-50/70 p-4 rounded-xl border border-slate-200/80">
+                    <div class="flex items-center justify-between mb-2">
+                        <h4 class="font-bold text-slate-800 text-xs sm:text-sm flex items-center gap-1.5">
+                            <i data-lucide="bar-chart-2" class="w-4 h-4 text-blue-600"></i>
+                            Total Atenciones por Turno
+                        </h4>
+                    </div>
+                    <div class="h-56 relative chart-container">
+                        <canvas id="chartTurnos"></canvas>
+                    </div>
+                    <div id="turnoCardsSummary" class="grid grid-cols-3 gap-2 mt-3 text-center"></div>
+                </div>
+
+                <!-- Tabla Cruzada: Diagnósticos por Turno -->
+                <div class="lg:col-span-2 flex flex-col">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <h4 class="font-bold text-slate-800 text-xs sm:text-sm flex items-center gap-1.5">
+                            <i data-lucide="table" class="w-4 h-4 text-indigo-600"></i>
+                            Matriz de Diagnósticos CIE-10 por Turno Asistencial
+                        </h4>
+                        <input type="text" id="turnoDiagSearch" placeholder="🔍 Filtrar código CIE-10 o diagnóstico..." class="no-print bg-slate-50 border border-slate-300 text-slate-700 text-xs rounded-lg px-3 py-1.5 focus:ring-2 focus:ring-blue-500 focus:outline-none w-full sm:w-64">
+                    </div>
+                    <div class="overflow-x-auto overflow-y-auto max-h-72 border border-slate-200 rounded-lg">
+                        <table class="w-full text-xs text-left text-slate-600">
+                            <thead class="bg-slate-100 text-slate-700 font-semibold uppercase tracking-wider border-b border-slate-200 sticky top-0 z-10">
+                                <tr>
+                                    <th class="py-2.5 px-3">Código CIE-10 + Diagnóstico</th>
+                                    <th class="py-2.5 px-2.5 text-right text-amber-800 bg-amber-50/80">☀️ Mañana</th>
+                                    <th class="py-2.5 px-2.5 text-right text-cyan-800 bg-cyan-50/80">🌤️ Tarde</th>
+                                    <th class="py-2.5 px-2.5 text-right text-indigo-900 bg-indigo-50/80">🌙 Noche</th>
+                                    <th class="py-2.5 px-3 text-right font-bold text-blue-950 bg-slate-200/80">Total</th>
+                                    <th class="py-2.5 px-2.5 text-right">% Part.</th>
+                                </tr>
+                            </thead>
+                            <tbody id="turnoDiagTableBody" class="divide-y divide-slate-100">
+                                <tr><td colspan="6" class="text-center py-6 text-slate-400">Cargando estadísticas por turno...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECCIÓN OFICIAL GCOP: TIEMPO DE ATENCIÓN EN TÓPICO -->
+        <div class="bg-white rounded-xl border border-blue-200 shadow-md overflow-hidden">
+            <div class="p-5 bg-gradient-to-r from-blue-900 to-indigo-900 text-white flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h3 class="font-bold text-base sm:text-lg flex items-center gap-2">
+                        <i data-lucide="gauge" class="w-5 h-5 text-cyan-400"></i>
+                        <span>Tiempo de Atención en Tópico Prioridades II y III</span>
+                    </h3>
+                    <p class="text-xs text-blue-200 mt-0.5">
+                        Meta Estándar: <span class="font-semibold text-amber-300">Prioridad II: 10 Min</span> // <span class="font-semibold text-cyan-300">Prioridad III: 20 Min</span>
+                    </p>
+                </div>
+
+                <div class="no-print flex flex-wrap items-center gap-2">
+                    <div class="bg-blue-950/60 p-1 rounded-lg border border-blue-400/30 flex text-xs">
+                        <button id="btnViewTopic" class="px-3 py-1.5 rounded-md font-semibold bg-cyan-500 text-slate-950 transition-all shadow">
+                            Por Tópico
+                        </button>
+                        <button id="btnViewDoctor" class="px-3 py-1.5 rounded-md font-semibold text-blue-200 hover:text-white transition-all">
+                            Por Médico (Auditoría)
+                        </button>
+                    </div>
+
+                    <select id="evalPrioFilter" class="bg-blue-950 text-white text-xs border border-blue-400/40 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-cyan-400">
+                        <option value="BOTH">Prioridades II y III (Ambas)</option>
+                        <option value="P2">Solo Prioridad II (Meta 10 min)</option>
+                        <option value="P3">Solo Prioridad III (Meta 20 min)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left">
+                    <thead class="bg-blue-50 text-slate-700 font-semibold uppercase tracking-wider border-b border-blue-100">
+                        <tr>
+                            <th id="evalColHeader" class="py-3 px-4">RED / IPRESS / SERVICIO</th>
+                            <th class="py-3 px-4 text-right">Suma T.Ate (Min.)</th>
+                            <th class="py-3 px-4 text-right">Pac. P.IIyIII</th>
+                            <th class="py-3 px-4 text-center">Meta Máx.</th>
+                            <th class="py-3 px-4 text-center font-bold text-blue-950 bg-blue-100/70">T.Ate Tópico ↓</th>
+                            <th class="py-3 px-4 text-center">Estado / Desempeño</th>
+                        </tr>
+                    </thead>
+                    <tbody id="evalTableBody" class="divide-y divide-slate-100 font-medium">
+                        <tr><td colspan="6" class="text-center py-6 text-slate-400">Cargando base de datos...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Charts Grid Row 1 -->
+        <div class="print-grid-3 grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="print-col-span-2 bg-white p-5 rounded-xl border border-slate-200 shadow-sm lg:col-span-2">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="font-bold text-slate-800 text-sm sm:text-base flex items-center gap-2">
+                        <i data-lucide="trending-up" class="w-4 h-4 text-blue-600"></i>
+                        Evolución Mensual de Atenciones
+                    </h3>
+                    <span class="text-xs text-slate-400">Enero a Diciembre</span>
+                </div>
+                <div class="h-64 sm:h-80 relative chart-container">
+                    <canvas id="chartTrend"></canvas>
+                </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="font-bold text-slate-800 text-sm sm:text-base flex items-center gap-2">
+                        <i data-lucide="user-check" class="w-4 h-4 text-indigo-600"></i>
+                        Producción por Médico (Top Atenciones)
+                    </h3>
+                </div>
+                <div class="h-64 sm:h-80 relative chart-container">
+                    <canvas id="chartMedicos"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Diagnósticos Recurrentes (Salto limpio a página 2 al imprimir) -->
+        <div class="print-page-break print-grid-3 grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="print-col-span-2 bg-white p-5 rounded-xl border border-slate-200 shadow-sm lg:col-span-2">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="font-bold text-slate-800 text-sm sm:text-base flex items-center gap-2">
+                        <i data-lucide="alert-circle" class="w-4 h-4 text-rose-600"></i>
+                        Top Diagnósticos Recurrentes (Código CIE-10 + Nombre)
+                    </h3>
+                </div>
+                <div class="h-72 relative chart-container">
+                    <canvas id="chartDiagnosticos"></canvas>
+                </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div>
+                    <h3 class="font-bold text-slate-800 text-sm mb-3 flex items-center gap-2">
+                        <i data-lucide="list-ordered" class="w-4 h-4 text-amber-600"></i>
+                        Ranking de Diagnósticos
+                    </h3>
+                    <div class="overflow-y-auto max-h-60 pr-1">
+                        <ul id="listDiagnosticos" class="space-y-2 text-xs"></ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Grid Row 2 -->
+        <div class="print-grid-3 grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                <h3 class="font-bold text-slate-800 text-sm sm:text-base mb-4 flex items-center gap-2">
+                    <i data-lucide="building" class="w-4 h-4 text-cyan-600"></i> Distribución por Adscripción
+                </h3>
+                <div class="h-64 relative chart-container">
+                    <canvas id="chartEstablecimientos"></canvas>
+                </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                <h3 class="font-bold text-slate-800 text-sm sm:text-base mb-4 flex items-center gap-2">
+                    <i data-lucide="layers" class="w-4 h-4 text-emerald-600"></i> Atenciones por Tópico
+                </h3>
+                <div class="h-64 relative chart-container">
+                    <canvas id="chartTopicos"></canvas>
+                </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                <h3 class="font-bold text-slate-800 text-sm sm:text-base mb-4 flex items-center gap-2">
+                    <i data-lucide="pie-chart" class="w-4 h-4 text-rose-600"></i> Distribución por Prioridad
+                </h3>
+                <div class="h-64 relative flex items-center justify-center chart-container">
+                    <canvas id="chartPrioridad"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Data Table Section -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h3 class="font-bold text-slate-800 text-sm sm:text-base">Resumen de Atenciones</h3>
+                    <p class="text-xs text-slate-500">Consolidado por Tópico (Ene - Dic)</p>
+                </div>
+                <input type="text" id="tableSearch" placeholder="Buscar tópico en esta tabla..." class="no-print bg-slate-50 border border-slate-300 text-slate-700 text-xs rounded-lg px-3 py-1.5 focus:ring-2 focus:ring-blue-500 focus:outline-none w-full sm:w-64">
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left text-slate-600">
+                    <thead class="bg-slate-100 text-slate-700 font-semibold uppercase tracking-wider border-b border-slate-200">
+                        <tr>
+                            <th class="py-3 px-3">Establecimiento</th>
+                            <th class="py-3 px-3">Tópico</th>
+                            <th class="py-3 px-2 text-right">Ene</th>
+                            <th class="py-3 px-2 text-right">Feb</th>
+                            <th class="py-3 px-2 text-right">Mar</th>
+                            <th class="py-3 px-2 text-right">Abr</th>
+                            <th class="py-3 px-2 text-right">May</th>
+                            <th class="py-3 px-2 text-right">Jun</th>
+                            <th class="py-3 px-2 text-right">Jul</th>
+                            <th class="py-3 px-2 text-right">Ago</th>
+                            <th class="py-3 px-2 text-right">Set</th>
+                            <th class="py-3 px-2 text-right">Oct</th>
+                            <th class="py-3 px-2 text-right">Nov</th>
+                            <th class="py-3 px-2 text-right">Dic</th>
+                            <th class="py-3 px-3 text-right font-bold text-blue-950 bg-slate-200/80">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody" class="divide-y divide-slate-100">
+                        <tr><td colspan="15" class="text-center py-6 text-slate-400">Sin datos cargados</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <div id="tablePagination" class="no-print p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
+                <span id="pageInfo">Mostrando 0 de 0 filas</span>
+                <div class="flex space-x-2">
+                    <button id="btnPrev" class="px-3 py-1 bg-white border border-slate-300 rounded hover:bg-slate-100 disabled:opacity-50">Anterior</button>
+                    <button id="btnNext" class="px-3 py-1 bg-white border border-slate-300 rounded hover:bg-slate-100 disabled:opacity-50">Siguiente</button>
+                </div>
+            </div>
         </div>
 
     </main>
@@ -1570,24 +1219,6 @@
             '205': 'H.IV V. LAZARTE'
         };
 
-        // Coordenadas geográficas de las IPRESS de la Red Asistencial La Libertad (Trujillo y distritos)
-        const IPRESS_GEO_CATALOG = {
-            'H.I ALBRECHT': { lat: -8.1068, lng: -79.0265, dir: 'Jr. Francisco Pizarro 485 - Centro Histórico, Trujillo', distrito: 'Trujillo' },
-            'POL. EL PORVENIR': { lat: -8.0835, lng: -79.0022, dir: 'Av. Pumacahua 1240 - El Porvenir, Trujillo', distrito: 'El Porvenir' },
-            'H.I FLORENCIA MORA': { lat: -8.0819, lng: -79.0241, dir: 'Calle José de la Torre Ugarte s/n - Florencia de Mora', distrito: 'Florencia de Mora' },
-            'H.I LA ESPERANZA': { lat: -8.0764, lng: -79.0445, dir: 'Av. José Gabriel Condorcanqui 1150 - La Esperanza', distrito: 'La Esperanza' },
-            'H.I MOCHE': { lat: -8.1711, lng: -79.0092, dir: 'Calle Bolognesi 340 - Moche, Trujillo', distrito: 'Moche' },
-            'CAP II LAREDO': { lat: -8.0897, lng: -78.9608, dir: 'Av. Trujillo s/n - Laredo, Trujillo', distrito: 'Laredo' },
-            'H.I VICTOR SOLES G.': { lat: -8.1332, lng: -79.0278, dir: 'Av. América Sur / Urb. Palermo - Trujillo', distrito: 'Trujillo' },
-            'C.M. L. AMAYA TUME': { lat: -8.1012, lng: -79.0355, dir: 'Urb. San Andrés / Av. Larco - Trujillo', distrito: 'Trujillo' },
-            'C.M. HUANCHACO': { lat: -8.0794, lng: -79.1195, dir: 'Av. La Rivera / Huanchaco Tradicional', distrito: 'Huanchaco' },
-            'POL. V.LARCO HERRERA': { lat: -8.1385, lng: -79.0452, dir: 'Av. Víctor Larco 1620 - Víctor Larco Herrera', distrito: 'Víctor Larco' },
-            'CAP III MET.TRUJILLO': { lat: -8.1154, lng: -79.0221, dir: 'Av. España / Jr. Bolívar - Trujillo Centro', distrito: 'Trujillo' },
-            'POL.CC V. PANTA R.': { lat: -8.1198, lng: -79.0114, dir: 'Av. América Este - Trujillo', distrito: 'Trujillo' },
-            'H.IV V. LAZARTE': { lat: -8.1019, lng: -79.0156, dir: 'Prolongación Unión 1350 - Trujillo', distrito: 'Trujillo' }
-        };
-
-        let activeSystemMode = 'GENERAL'; // 'GENERAL' | 'DENGUE'
         let currentData = [];
         let rawRecordsData = [];
         let globalMapaActos = new Map();
@@ -1595,17 +1226,7 @@
         let globalHospMap = new Map();
         let globalHospCensusMap = new Map();
         let evalViewMode = 'TOPICO';
-        let dengueEvalViewMode = 'TOPICO';
-
-        // Gráficos Sistema General
-        let chartTrend, chartPrioridad, chartEstablecimientos, chartTopicos, chartMedicos, chartDiagnosticos, chartTurnos, chartTotalHorario, chartTotalHorasPunta;
-        // Gráficos Sistema Dengue
-        let chartDengueDiario, chartDengueHorario, chartDengueHorasPunta, chartHospServicios, chartDengueTrend, chartDengueMedicos, chartDengueEstablecimientos, chartDengueTopicos, chartDenguePrioridad;
-
-        // Mapa Leaflet Cerco Epidemiológico
-        let dengueMapInstance = null;
-        let dengueMapLayerGroup = null;
-
+        let chartTrend, chartPrioridad, chartEstablecimientos, chartTopicos, chartMedicos, chartDiagnosticos, chartTurnos, chartDengueDiario, chartDengueHorario, chartDengueHorasPunta, chartTotalHorario, chartTotalHorasPunta, chartHospServicios;
         let lastTurnoDiagExportData = [];
         let lastDengueExportData = [];
         let lastDengueHourlyExportData = [];
@@ -1613,18 +1234,14 @@
         let lastTotalHourlyExportData = [];
         let lastTotalPeakExportData = [];
         let lastHospExportData = [];
-        let lastOfficialMatrixExport = null;
-
         let currentPage = 1;
         const pageSize = 8;
-        let dengueCurrentPage = 1;
-        const denguePageSize = 8;
         let hospCurrentPage = 1;
         const hospPageSize = 8;
         let activeUser = null;
 
         const DB_NAME = 'AlbrechtEmergenciasDB';
-        const DB_VERSION = 18;
+        const DB_VERSION = 17;
 
         function openIndexedDB() {
             return new Promise((resolve, reject) => {
@@ -1684,44 +1301,8 @@
             }
         }
 
-        function switchSystemMode(mode) {
-            activeSystemMode = mode;
-            const viewGen = document.getElementById('viewGeneralSystem');
-            const viewDen = document.getElementById('viewDengueSystem');
-            const btnGen = document.getElementById('btnModeGeneral');
-            const btnDen = document.getElementById('btnModeDengue');
-            const navbar = document.getElementById('mainNavbar');
-            const navTitle = document.getElementById('navSystemTitle');
-
-            if (mode === 'DENGUE') {
-                viewGen.classList.add('hidden');
-                viewDen.classList.remove('hidden');
-
-                btnDen.className = "px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 bg-rose-500 text-white shadow transition-all";
-                btnGen.className = "px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 text-slate-300 hover:text-white transition-all";
-
-                navbar.className = "bg-gradient-to-r from-rose-950 via-red-950 to-slate-900 text-white shadow-lg sticky top-0 z-50 transition-colors duration-300";
-                navTitle.innerText = "Vigilancia Epidemiológica y Seguimiento de Dengue (A97.x / R50.9)";
-
-                // Actualizar y recalcular tamaño del mapa Leaflet al mostrar el contenedor
-                setTimeout(() => {
-                    initOrRefreshDengueMap();
-                }, 120);
-            } else {
-                viewDen.classList.add('hidden');
-                viewGen.classList.remove('hidden');
-
-                btnGen.className = "px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 bg-cyan-500 text-slate-950 shadow transition-all";
-                btnDen.className = "px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 text-rose-200 hover:text-white transition-all";
-
-                navbar.className = "bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 text-white shadow-lg sticky top-0 z-50 transition-colors duration-300";
-                navTitle.innerText = "Sistema de Control de Emergencias y Hospitalización";
-            }
-            updateDashboard();
-        }
-
         function prepararGraficosParaImpresion() {
-            const charts = [chartTrend, chartPrioridad, chartEstablecimientos, chartTopicos, chartMedicos, chartDiagnosticos, chartTurnos, chartDengueDiario, chartDengueHorario, chartDengueHorasPunta, chartTotalHorario, chartTotalHorasPunta, chartHospServicios, chartDengueTrend, chartDengueMedicos, chartDengueEstablecimientos, chartDengueTopicos, chartDenguePrioridad];
+            const charts = [chartTrend, chartPrioridad, chartEstablecimientos, chartTopicos, chartMedicos, chartDiagnosticos, chartTurnos, chartDengueDiario, chartDengueHorario, chartDengueHorasPunta, chartTotalHorario, chartTotalHorasPunta, chartHospServicios];
             charts.forEach(chart => {
                 if (!chart || !chart.canvas) return;
                 const canvas = chart.canvas;
@@ -1760,9 +1341,6 @@
             lucide.createIcons();
             initCharts();
             checkSession();
-
-            document.getElementById('btnModeGeneral').addEventListener('click', () => switchSystemMode('GENERAL'));
-            document.getElementById('btnModeDengue').addEventListener('click', () => switchSystemMode('DENGUE'));
 
             document.getElementById('btnPrintReport').addEventListener('click', imprimirDashboard);
 
@@ -1833,46 +1411,6 @@
             document.getElementById('tableSearch').addEventListener('input', () => { currentPage = 1; renderTable(); });
             document.getElementById('btnPrev').addEventListener('click', () => { if (currentPage > 1) { currentPage--; renderTable(); } });
             document.getElementById('btnNext').addEventListener('click', () => { currentPage++; renderTable(); });
-
-            // Controles exclusivos del Sistema Dengue (Seguimiento Día por Día)
-            document.getElementById('reportViewMode').addEventListener('change', (e) => {
-                const dateInput = document.getElementById('reportExactDate');
-                if (e.target.value === 'SINGLE_DATE') {
-                    dateInput.classList.remove('hidden');
-                } else {
-                    dateInput.classList.add('hidden');
-                }
-                renderOfficialIpressMatrix();
-            });
-            document.getElementById('reportExactDate').addEventListener('change', renderOfficialIpressMatrix);
-            document.getElementById('btnExportOfficialMatrix').addEventListener('click', exportOfficialMatrixToExcel);
-
-            document.getElementById('mapCercoRadius').addEventListener('change', renderEpidemiologicalMap);
-            document.getElementById('btnCenterMap').addEventListener('click', () => {
-                if (dengueMapInstance) dengueMapInstance.setView([-8.1068, -79.0265], 12);
-            });
-
-            document.getElementById('dengueTableSearch').addEventListener('input', () => { dengueCurrentPage = 1; renderDengueConsolidatedTable(); });
-            document.getElementById('btnDenguePrev').addEventListener('click', () => { if (dengueCurrentPage > 1) { dengueCurrentPage--; renderDengueConsolidatedTable(); } });
-            document.getElementById('btnDengueNext').addEventListener('click', () => { dengueCurrentPage++; renderDengueConsolidatedTable(); });
-
-            document.getElementById('btnDengueViewTopic').addEventListener('click', () => {
-                dengueEvalViewMode = 'TOPICO';
-                document.getElementById('btnDengueViewTopic').className = "px-3 py-1.5 rounded-md font-semibold bg-amber-400 text-slate-950 transition-all shadow";
-                document.getElementById('btnDengueViewDoctor').className = "px-3 py-1.5 rounded-md font-semibold text-rose-200 hover:text-white transition-all";
-                document.getElementById('dengueEvalColHeader').innerText = "TÓPICO / SERVICIO (SOLO DENGUE)";
-                renderDengueEvalTable();
-            });
-
-            document.getElementById('btnDengueViewDoctor').addEventListener('click', () => {
-                dengueEvalViewMode = 'DOCTOR';
-                document.getElementById('btnDengueViewDoctor').className = "px-3 py-1.5 rounded-md font-semibold bg-amber-400 text-slate-950 transition-all shadow";
-                document.getElementById('btnDengueViewTopic').className = "px-3 py-1.5 rounded-md font-semibold text-rose-200 hover:text-white transition-all";
-                document.getElementById('dengueEvalColHeader').innerText = "MÉDICO / PROFESIONAL (SOLO DENGUE)";
-                renderDengueEvalTable();
-            });
-
-            document.getElementById('dengueEvalPrioFilter').addEventListener('change', renderDengueEvalTable);
 
             document.getElementById('btnViewTopic').addEventListener('click', () => {
                 evalViewMode = 'TOPICO';
@@ -2347,771 +1885,6 @@
                 <td class="py-3 px-4 text-center"><span class="px-2.5 py-1 rounded-md text-[11px] ${grandCumple ? 'bg-cyan-200 text-cyan-900' : 'bg-rose-200 text-rose-900'}">${grandCumple ? 'EN META' : 'FUERA DE META'}</span></td>
             `;
             tbody.appendChild(trTotal);
-        }
-
-        // ==================== TABLA OFICIAL GCOP EXCLUSIVA PARA DENGUE (A97.x) ====================
-        function renderDengueEvalTable() {
-            const tbody = document.getElementById('dengueEvalTableBody');
-            if (!tbody) return;
-            tbody.innerHTML = '';
-
-            const activeIPRESS = getActiveIPRESS();
-            const prioSelected = document.getElementById('dengueEvalPrioFilter').value;
-            const mesVal = document.getElementById('filterMes').value;
-            const selectTopic = document.getElementById('filterTopico').value;
-            const turnoVal = document.getElementById('filterTurno').value;
-
-            let maxMeta = 20.0;
-            if (prioSelected === 'P2') maxMeta = 10.0;
-            else if (prioSelected === 'P3') maxMeta = 20.0;
-
-            const groupMap = {};
-            let grandSuma = 0;
-            let grandCount = 0;
-
-            rawRecordsData.forEach(r => {
-                if (classifyDengueCode(r.diagLabel) !== 'A97') return;
-
-                const matchEst = (activeIPRESS === 'ALL') || (r.est === activeIPRESS);
-                const matchTop = (selectTopic === 'ALL') || (r.topic === selectTopic);
-                const matchMes = (mesVal === 'ALL') || (r.monthIdx === parseInt(mesVal));
-
-                let matchPrio = false;
-                if (prioSelected === 'BOTH') matchPrio = (r.prio === 'P2' || r.prio === 'P3');
-                else if (prioSelected === 'P2') matchPrio = (r.prio === 'P2');
-                else if (prioSelected === 'P3') matchPrio = (r.prio === 'P3');
-
-                const matchTurno = (turnoVal === 'ALL') || (getRecordTurno(r) === turnoVal);
-                if (matchEst && matchTop && matchMes && matchPrio && matchTurno) {
-                    const groupKey = (dengueEvalViewMode === 'TOPICO') ? r.topic : r.doctor;
-                    if (!groupMap[groupKey]) groupMap[groupKey] = { name: groupKey, suma: 0, count: 0 };
-                    groupMap[groupKey].suma += r.diffMin;
-                    groupMap[groupKey].count++;
-                    grandSuma += r.diffMin;
-                    grandCount++;
-                }
-            });
-
-            const rows = Object.values(groupMap);
-            if (rows.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-400">No hay casos de Dengue (A97.x) en Prioridad II o III para este filtro</td></tr>`;
-                return;
-            }
-
-            rows.sort((a, b) => (b.count > 0 ? b.suma / b.count : 0) - (a.count > 0 ? a.suma / a.count : 0));
-
-            rows.forEach((item, idx) => {
-                const prom = item.count > 0 ? (item.suma / item.count) : 0;
-                const cumple = prom <= maxMeta;
-                const tr = document.createElement('tr');
-                tr.className = `hover:bg-rose-50/40 transition-colors ${idx === 0 ? 'border-l-4 border-l-rose-500' : ''}`;
-                tr.innerHTML = `
-                    <td class="py-2.5 px-4 font-semibold text-slate-800">${item.name}</td>
-                    <td class="py-2.5 px-4 text-right">${Math.round(item.suma).toLocaleString('es-PE')}</td>
-                    <td class="py-2.5 px-4 text-right">${item.count.toLocaleString('es-PE')}</td>
-                    <td class="py-2.5 px-4 text-center font-semibold text-slate-500">${maxMeta.toFixed(1)}</td>
-                    <td class="py-2.5 px-4 text-center font-bold ${cumple ? 'text-emerald-700 bg-emerald-50' : 'text-rose-700 bg-rose-50'}">${prom.toFixed(1)} min</td>
-                    <td class="py-2.5 px-4 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] ${cumple ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800 font-bold'}">${cumple ? 'CUMPLE' : 'EXCEDE'}</span></td>
-                `;
-                tbody.appendChild(tr);
-            });
-
-            const grandProm = grandCount > 0 ? (grandSuma / grandCount) : 0;
-            const grandCumple = grandProm <= maxMeta;
-            const trTotal = document.createElement('tr');
-            trTotal.className = "bg-rose-50 font-bold border-t-2 border-rose-300 text-slate-900";
-            trTotal.innerHTML = `
-                <td class="py-3 px-4">TOTAL CONSOLIDADO DENGUE</td>
-                <td class="py-3 px-4 text-right">${Math.round(grandSuma).toLocaleString('es-PE')}</td>
-                <td class="py-3 px-4 text-right">${grandCount.toLocaleString('es-PE')}</td>
-                <td class="py-3 px-4 text-center">${maxMeta.toFixed(1)}</td>
-                <td class="py-3 px-4 text-center text-sm ${grandCumple ? 'text-emerald-700' : 'text-rose-700'}">${grandProm.toFixed(1)} min</td>
-                <td class="py-3 px-4 text-center"><span class="px-2.5 py-1 rounded-md text-[11px] ${grandCumple ? 'bg-emerald-200 text-emerald-900' : 'bg-rose-200 text-rose-900'}">${grandCumple ? 'EN META' : 'FUERA DE META'}</span></td>
-            `;
-            tbody.appendChild(trTotal);
-        }
-
-        // ==================== CUADRO EJECUTIVO POR IPRESS: SEGUIMIENTO DÍA POR DÍA ====================
-        function dmyToYmd(dmyStr) {
-            if (!dmyStr) return '';
-            const clean = String(dmyStr).trim().split(' ')[0];
-            if (clean.includes('-')) {
-                const p = clean.split('-');
-                if (p[0].length === 4) return `${p[0]}-${p[1].padStart(2, '0')}-${p[2].padStart(2, '0')}`;
-                if (p.length === 3 && p[2].length === 4) return `${p[2]}-${p[1].padStart(2, '0')}-${p[0].padStart(2, '0')}`;
-            }
-            if (clean.includes('/')) {
-                const p = clean.split('/');
-                if (p.length === 3 && p[2].length === 4) return `${p[2]}-${p[1].padStart(2, '0')}-${p[0].padStart(2, '0')}`;
-            }
-            return '';
-        }
-
-        function formatYmdToSpanishTitle(ymd, isLastDayCut = false) {
-            if (!ymd || !ymd.includes('-')) return 'ATENCIONES CONSOLIDADAS (ENERO - DICIEMBRE)';
-            const [y, m, d] = ymd.split('-');
-            const monthNamesFull = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SETIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
-            const mName = monthNamesFull[parseInt(m, 10) - 1] || '';
-            const dayNum = parseInt(d, 10);
-            return `ATENCIONES DEL ${dayNum} DE ${mName}${isLastDayCut ? ' (CORTE ACTUAL)' : ''}`;
-        }
-
-        function buildMatrixForFilter(activeIPRESS, targetYmd, mesVal) {
-            const rowsData = {
-                EMERG_TOPICO: { a970: 0, a971: 0, r509: 0 },
-                EMERG_OBSERVA: { a970: 0, a971: 0, r509: 0 },
-                HOSP_PEDIATRIA: { a970: 0, a971: 0, r509: 0 },
-                HOSP_MEDICINA: { a970: 0, a971: 0, r509: 0 },
-                HOSP_GINECO: { a970: 0, a971: 0, r509: 0 },
-                HOSP_CIRUGIA: { a970: 0, a971: 0, r509: 0 }
-            };
-
-            // 1. Emergencia (Tópico y S. Observación)
-            rawRecordsData.forEach(r => {
-                if (activeIPRESS !== 'ALL' && r.est !== activeIPRESS) return;
-                if (targetYmd) {
-                    if (r.dateYMD !== targetYmd) return;
-                } else if (mesVal !== 'ALL' && r.monthIdx !== parseInt(mesVal, 10)) {
-                    return;
-                }
-
-                const cat = classifyDengueCode(r.diagLabel);
-                if (cat !== 'A97' && cat !== 'R509') return;
-
-                const isObs = r.esObservacion || String(r.topic || '').toUpperCase().includes('OBSERVA');
-                const bucket = isObs ? rowsData.EMERG_OBSERVA : rowsData.EMERG_TOPICO;
-
-                if (cat === 'R509') {
-                    bucket.r509++;
-                } else {
-                    const sub = classifyDengueSubtype(r.diagLabel);
-                    if (sub === 'A971' || sub === 'A972') bucket.a971++;
-                    else bucket.a970++;
-                }
-            });
-
-            // 2. Hospitalización (Pediatría, Medicina, Gineco, Cirugía)
-            hospEpisodesData.forEach(ep => {
-                if (!ep.isDengue) return;
-                if (activeIPRESS !== 'ALL' && ep.est !== activeIPRESS) return;
-
-                if (targetYmd) {
-                    const ingYmd = dmyToYmd(ep.firstDateStr);
-                    const lastYmd = dmyToYmd(ep.lastDateStr);
-                    const inDay = (ingYmd === targetYmd) ||
-                                  (lastYmd === targetYmd) ||
-                                  (ingYmd && lastYmd && ingYmd <= targetYmd && lastYmd >= targetYmd) ||
-                                  (ep.inActiveCensus && ingYmd && ingYmd <= targetYmd);
-                    if (!inDay) return;
-                } else if (mesVal !== 'ALL') {
-                    if (!ep.monthsArr || !ep.monthsArr.includes(parseInt(mesVal, 10))) return;
-                }
-
-                const srv = String(ep.servicio || '').toUpperCase();
-                let bucket = rowsData.HOSP_MEDICINA;
-                if (srv.includes('PEDIAT')) bucket = rowsData.HOSP_PEDIATRIA;
-                else if (srv.includes('GINECO') || srv.includes('OBSTET')) bucket = rowsData.HOSP_GINECO;
-                else if (srv.includes('CIRUG') || srv.includes('TRAUMAT')) bucket = rowsData.HOSP_CIRUGIA;
-
-                if (ep.dengueSubtype === 'A971' || ep.dengueSubtype === 'A972') bucket.a971++;
-                else bucket.a970++;
-            });
-
-            const calcRow = (b) => {
-                const totDengue = b.a970 + b.a971;
-                const totDx = totDengue + b.r509;
-                return { ...b, totDengue, totDx };
-            };
-
-            const rTop = calcRow(rowsData.EMERG_TOPICO);
-            const rObs = calcRow(rowsData.EMERG_OBSERVA);
-            const rPed = calcRow(rowsData.HOSP_PEDIATRIA);
-            const rMed = calcRow(rowsData.HOSP_MEDICINA);
-            const rGin = calcRow(rowsData.HOSP_GINECO);
-            const rCir = calcRow(rowsData.HOSP_CIRUGIA);
-
-            const allBuckets = [rTop, rObs, rPed, rMed, rGin, rCir];
-            const grand = {
-                a970: allBuckets.reduce((s, x) => s + x.a970, 0),
-                a971: allBuckets.reduce((s, x) => s + x.a971, 0),
-                totDengue: allBuckets.reduce((s, x) => s + x.totDengue, 0),
-                r509: allBuckets.reduce((s, x) => s + x.r509, 0),
-                totDx: allBuckets.reduce((s, x) => s + x.totDx, 0)
-            };
-
-            return { rTop, rObs, rPed, rMed, rGin, rCir, grand };
-        }
-
-        function renderSingleOfficialTableHtml(ipressTitle, subtitle, matrix) {
-            const { rTop, rObs, rPed, rMed, rGin, rCir, grand } = matrix;
-            const fmtVal = (v, hideZero = false) => (hideZero && v === 0) ? '' : v.toLocaleString('es-PE');
-
-            return `
-                <div class="max-w-4xl mx-auto bg-white border-2 border-slate-800 shadow-sm overflow-hidden">
-                    <div class="px-4 py-2.5 bg-white border-b-2 border-slate-800 flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                            <h4 class="text-sm sm:text-base font-extrabold text-slate-900 uppercase tracking-tight">${ipressTitle}</h4>
-                            <p class="text-xs sm:text-sm font-bold text-slate-800 uppercase mt-0.5">${subtitle}</p>
-                        </div>
-                        <div class="flex items-center gap-2 text-[11px] font-bold">
-                            <span class="px-2 py-0.5 bg-amber-100 text-amber-900 border border-amber-300 rounded">Dengue: ${grand.totDengue}</span>
-                            <span class="px-2 py-0.5 bg-rose-100 text-rose-900 border border-rose-300 rounded">Fiebre: ${grand.r509}</span>
-                            <span class="px-2 py-0.5 bg-slate-800 text-white rounded">Total Dx: ${grand.totDx}</span>
-                        </div>
-                    </div>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-xs sm:text-sm border-collapse">
-                            <thead>
-                                <tr class="bg-slate-200 text-slate-900 font-extrabold uppercase text-center border-b-2 border-slate-800">
-                                    <th colspan="2" class="py-2 px-3 border-r border-slate-500">SERVICIO</th>
-                                    <th class="py-2 px-3 border-r border-slate-500">DENGUE<br><span class="text-[11px]">SIN ALARMA<br>A97.0</span></th>
-                                    <th class="py-2 px-3 border-r border-slate-500">DENGUE<br><span class="text-[11px]">CON ALARMA<br>A97.1</span></th>
-                                    <th class="py-2 px-3 border-r border-slate-500 bg-slate-300/70">TOTAL<br>DENGUE</th>
-                                    <th class="py-2 px-3 border-r border-slate-500">FIEBRE<br><span class="text-[11px]">(R50.9)</span></th>
-                                    <th class="py-2 px-3 bg-slate-300/70">TOTAL DX<br>DENGUE+FIEBRE</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-400 text-slate-900 font-medium">
-                                <tr class="hover:bg-slate-50">
-                                    <td rowspan="2" class="py-2 px-3 font-extrabold text-slate-900 text-center bg-slate-100/70 border-r border-slate-500 align-middle">EMERGENCIA</td>
-                                    <td class="py-2 px-3 font-bold text-slate-800 border-r border-slate-500">TÓPICO</td>
-                                    <td class="py-2 px-3 text-center border-r border-slate-400 font-semibold">${fmtVal(rTop.a970)}</td>
-                                    <td class="py-2 px-3 text-center border-r border-slate-400 font-semibold">${fmtVal(rTop.a971)}</td>
-                                    <td class="py-2 px-3 text-center border-r border-slate-400 font-bold bg-slate-100/70">${fmtVal(rTop.totDengue)}</td>
-                                    <td class="py-2 px-3 text-center border-r border-slate-400 font-semibold">${fmtVal(rTop.r509)}</td>
-                                    <td class="py-2 px-3 text-center font-extrabold bg-slate-100/70">${fmtVal(rTop.totDx)}</td>
-                                </tr>
-                                <tr class="hover:bg-slate-50 border-b-2 border-slate-700">
-                                    <td class="py-2 px-3 font-bold text-slate-800 border-r border-slate-500">S. OBSERVA.</td>
-                                    <td class="py-2 px-3 text-center border-r border-slate-400 font-semibold">${fmtVal(rObs.a970, true)}</td>
-                                    <td class="py-2 px-3 text-center border-r border-slate-400 font-semibold">${fmtVal(rObs.a971)}</td>
-                                    <td class="py-2 px-3 text-center border-r border-slate-400 font-bold bg-slate-100/70">${fmtVal(rObs.totDengue)}</td>
-                                    <td class="py-2 px-3 text-center border-r border-slate-400 font-semibold">${fmtVal(rObs.r509)}</td>
-                                    <td class="py-2 px-3 text-center font-extrabold bg-slate-100/70">${fmtVal(rObs.totDx)}</td>
-                                </tr>
-                                <tr class="hover:bg-slate-50">
-                                    <td rowspan="4" class="py-2 px-3 font-extrabold text-slate-900 text-center bg-slate-100/70 border-r border-slate-500 align-middle">HOSPITALIZACIÓN</td>
-                                    <td class="py-2 px-3 font-bold text-slate-800 border-r border-slate-500">PEDIATRIA</td>
-                                    <td class="py-2 px-3 text-center border-r border-slate-400 font-semibold">${fmtVal(rPed.a970, true)}</td>
-                                    <td class="py-2 px-3 text-center border-r border-slate-400 font-semibold">${fmtVal(rPed.a971, true)}</td>
-                                    <td class="py-2 px-3 text-center border-r border-slate-400 font-bold bg-slate-100/70">${fmtVal(rPed.totDengue)}</td>
-                                    <td class="py-2 px-3 text-center border-r border-slate-400 font-semibold">${fmtVal(rPed.r509)}</td>
-                                    <td class="py-2 px-3 text-center font-extrabold bg-slate-100/70">${fmtVal(rPed.totDx)}</td>
-                                </tr>
-                                <tr class="hover:bg-slate-50">
-                                    <td class="py-2 px-3 font-bold text-slate-800 border-r border-slate-500">MEDICINA</td>
-                                    <td class="py-2 px-3 text-center border-r border-slate-400 font-semibold">${fmtVal(rMed.a970, true)}</td>
-                                    <td class="py-2 px-3 text-center border-r border-slate-400 font-semibold">${fmtVal(rMed.a971, true)}</td>
-                                    <td class="py-2 px-3 text-center border-r border-slate-400 font-bold bg-slate-100/70">${fmtVal(rMed.totDengue)}</td>
-                                    <td class="py-2 px-3 text-center border-r border-slate-400 font-semibold">${fmtVal(rMed.r509)}</td>
-                                    <td class="py-2 px-3 text-center font-extrabold bg-slate-100/70">${fmtVal(rMed.totDx)}</td>
-                                </tr>
-                                <tr class="hover:bg-slate-50">
-                                    <td class="py-2 px-3 font-bold text-slate-800 border-r border-slate-500">GINECO</td>
-                                    <td class="py-2 px-3 text-center border-r border-slate-400 font-semibold">${fmtVal(rGin.a970, true)}</td>
-                                    <td class="py-2 px-3 text-center border-r border-slate-400 font-semibold">${fmtVal(rGin.a971, true)}</td>
-                                    <td class="py-2 px-3 text-center border-r border-slate-400 font-bold bg-slate-100/70">${fmtVal(rGin.totDengue)}</td>
-                                    <td class="py-2 px-3 text-center border-r border-slate-400 font-semibold">${fmtVal(rGin.r509)}</td>
-                                    <td class="py-2 px-3 text-center font-extrabold bg-slate-100/70">${fmtVal(rGin.totDx)}</td>
-                                </tr>
-                                <tr class="hover:bg-slate-50 border-b-2 border-slate-800">
-                                    <td class="py-2 px-3 font-bold text-slate-800 border-r border-slate-500">CIRUGÍA</td>
-                                    <td class="py-2 px-3 text-center border-r border-slate-400 font-semibold">${fmtVal(rCir.a970, true)}</td>
-                                    <td class="py-2 px-3 text-center border-r border-slate-400 font-semibold">${fmtVal(rCir.a971, true)}</td>
-                                    <td class="py-2 px-3 text-center border-r border-slate-400 font-bold bg-slate-100/70">${fmtVal(rCir.totDengue)}</td>
-                                    <td class="py-2 px-3 text-center border-r border-slate-400 font-semibold">${fmtVal(rCir.r509)}</td>
-                                    <td class="py-2 px-3 text-center font-extrabold bg-slate-100/70">${fmtVal(rCir.totDx)}</td>
-                                </tr>
-                                <tr class="bg-slate-200 font-extrabold text-slate-950 border-t-2 border-slate-800">
-                                    <td colspan="2" class="py-2.5 px-3 text-center border-r border-slate-500 uppercase">TOTAL</td>
-                                    <td class="py-2.5 px-3 text-center border-r border-slate-500 text-sm">${grand.a970.toLocaleString('es-PE')}</td>
-                                    <td class="py-2.5 px-3 text-center border-r border-slate-500 text-sm text-rose-800">${grand.a971.toLocaleString('es-PE')}</td>
-                                    <td class="py-2.5 px-3 text-center border-r border-slate-500 text-sm bg-slate-300/80">${grand.totDengue.toLocaleString('es-PE')}</td>
-                                    <td class="py-2.5 px-3 text-center border-r border-slate-500 text-sm">${grand.r509.toLocaleString('es-PE')}</td>
-                                    <td class="py-2.5 px-3 text-center text-sm bg-slate-300/80">${grand.totDx.toLocaleString('es-PE')}</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            `;
-        }
-
-        function renderOfficialIpressMatrix() {
-            const container = document.getElementById('officialDailyMatricesContainer');
-            const pillsBox = document.getElementById('dailySummaryPills');
-            const bannerEl = document.getElementById('officialReportIpressBanner');
-            if (!container) return;
-
-            const activeIPRESS = getActiveIPRESS();
-            const mesVal = document.getElementById('filterMes').value;
-            const viewMode = document.getElementById('reportViewMode').value;
-            const exactDate = document.getElementById('reportExactDate').value;
-
-            const ipressTitle = activeIPRESS === 'ALL' ? 'TODAS LAS IPRESS ADSCRITAS (CONSOLIDADO RED)' : activeIPRESS;
-            if (bannerEl) bannerEl.innerText = `IPRESS: ${ipressTitle}`;
-
-            // Obtener todas las fechas disponibles con casos febriles/dengue en el filtro activo
-            const availableDatesSet = new Set();
-            rawRecordsData.forEach(r => {
-                if (activeIPRESS !== 'ALL' && r.est !== activeIPRESS) return;
-                if (mesVal !== 'ALL' && r.monthIdx !== parseInt(mesVal, 10)) return;
-                const cat = classifyDengueCode(r.diagLabel);
-                if ((cat === 'A97' || cat === 'R509') && r.dateYMD) {
-                    availableDatesSet.add(r.dateYMD);
-                }
-            });
-
-            const sortedDates = Array.from(availableDatesSet).sort();
-            const blocksToRender = [];
-
-            if (viewMode === 'CONSOLIDATED') {
-                const monthNamesFull = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SETIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
-                const sub = mesVal !== 'ALL'
-                    ? `ATENCIONES CONSOLIDADAS DEL MES DE ${monthNamesFull[parseInt(mesVal, 10)]}`
-                    : 'ATENCIONES CONSOLIDADAS DEL AÑO (ENERO - DICIEMBRE)';
-                blocksToRender.push({ ymd: null, subtitle: sub, matrix: buildMatrixForFilter(activeIPRESS, null, mesVal) });
-            } else if (viewMode === 'SINGLE_DATE') {
-                const target = exactDate || (sortedDates.length > 0 ? sortedDates[sortedDates.length - 1] : '');
-                if (target && !exactDate) document.getElementById('reportExactDate').value = target;
-                blocksToRender.push({
-                    ymd: target,
-                    subtitle: formatYmdToSpanishTitle(target, false),
-                    matrix: buildMatrixForFilter(activeIPRESS, target, mesVal)
-                });
-            } else {
-                let sliceDates = sortedDates;
-                if (viewMode === 'DAILY_3') sliceDates = sortedDates.slice(-3);
-                else if (viewMode === 'DAILY_5') sliceDates = sortedDates.slice(-5);
-                else if (viewMode === 'DAILY_7') sliceDates = sortedDates.slice(-7);
-
-                sliceDates.forEach((ymd, idx) => {
-                    const isLast = (idx === sliceDates.length - 1);
-                    blocksToRender.push({
-                        ymd,
-                        subtitle: formatYmdToSpanishTitle(ymd, isLast),
-                        matrix: buildMatrixForFilter(activeIPRESS, ymd, mesVal)
-                    });
-                });
-            }
-
-            if (blocksToRender.length === 0) {
-                container.innerHTML = `<div class="text-center py-8 text-slate-400 text-xs">No hay registros diarios de Dengue o Fiebre (R50.9) para la IPRESS y periodo seleccionados.</div>`;
-                if (pillsBox) pillsBox.innerHTML = '';
-                lastOfficialMatrixExport = null;
-                return;
-            }
-
-            // Renderizar píldoras resumen de evolución diaria
-            if (pillsBox) {
-                pillsBox.innerHTML = blocksToRender.map(b => {
-                    const labelShort = b.ymd ? `${b.ymd.split('-')[2]}/${b.ymd.split('-')[1]}` : 'Total';
-                    return `<span class="px-2.5 py-1 rounded-full bg-white border border-slate-300 text-slate-800 font-semibold shadow-2xs">
-                        📅 <strong>${labelShort}:</strong> <span class="text-amber-700">${b.matrix.grand.totDengue} A97</span> + <span class="text-rose-700">${b.matrix.grand.r509} R50.9</span> = <strong>${b.matrix.grand.totDx}</strong>
-                    </span>`;
-                }).join('');
-            }
-
-            // Renderizar cada cuadro diario apilado
-            container.innerHTML = blocksToRender
-                .map(b => renderSingleOfficialTableHtml(ipressTitle, b.subtitle, b.matrix))
-                .join('');
-
-            lastOfficialMatrixExport = {
-                ipress: ipressTitle,
-                blocks: blocksToRender
-            };
-        }
-
-        function exportOfficialMatrixToExcel() {
-            if (!lastOfficialMatrixExport || !lastOfficialMatrixExport.blocks || lastOfficialMatrixExport.blocks.length === 0) {
-                alert("No hay datos diarios para exportar.");
-                return;
-            }
-            const wb = XLSX.utils.book_new();
-            const wsData = [
-                [lastOfficialMatrixExport.ipress],
-                ["REPORTE DE SEGUIMIENTO DIARIO DE DENGUE (A97.0 / A97.1) Y FIEBRE (R50.9)"],
-                []
-            ];
-
-            lastOfficialMatrixExport.blocks.forEach(b => {
-                const m = b.matrix;
-                wsData.push([b.subtitle]);
-                wsData.push(["ÁREA", "SERVICIO", "DENGUE SIN ALARMA (A97.0)", "DENGUE CON ALARMA (A97.1)", "TOTAL DENGUE", "FIEBRE (R50.9)", "TOTAL DX DENGUE+FIEBRE"]);
-                wsData.push(["EMERGENCIA", "TÓPICO", m.rTop.a970, m.rTop.a971, m.rTop.totDengue, m.rTop.r509, m.rTop.totDx]);
-                wsData.push(["EMERGENCIA", "S. OBSERVA.", m.rObs.a970, m.rObs.a971, m.rObs.totDengue, m.rObs.r509, m.rObs.totDx]);
-                wsData.push(["HOSPITALIZACIÓN", "PEDIATRIA", m.rPed.a970, m.rPed.a971, m.rPed.totDengue, m.rPed.r509, m.rPed.totDx]);
-                wsData.push(["HOSPITALIZACIÓN", "MEDICINA", m.rMed.a970, m.rMed.a971, m.rMed.totDengue, m.rMed.r509, m.rMed.totDx]);
-                wsData.push(["HOSPITALIZACIÓN", "GINECO", m.rGin.a970, m.rGin.a971, m.rGin.totDengue, m.rGin.r509, m.rGin.totDx]);
-                wsData.push(["HOSPITALIZACIÓN", "CIRUGÍA", m.rCir.a970, m.rCir.a971, m.rCir.totDengue, m.rCir.r509, m.rCir.totDx]);
-                wsData.push(["TOTAL", "", m.grand.a970, m.grand.a971, m.grand.totDengue, m.grand.r509, m.grand.totDx]);
-                wsData.push([]);
-            });
-
-            const ws = XLSX.utils.aoa_to_sheet(wsData);
-            ws['!cols'] = [{ wch: 18 }, { wch: 16 }, { wch: 25 }, { wch: 25 }, { wch: 16 }, { wch: 16 }, { wch: 24 }];
-            XLSX.utils.book_append_sheet(wb, ws, "Seguimiento_Diario_Dengue");
-            XLSX.writeFile(wb, `Seguimiento_Diario_Dengue_${lastOfficialMatrixExport.ipress.replace(/[^a-zA-Z0-9]/g, '_')}.xlsx`);
-        }
-
-        // ==================== MAPA DE CERCO EPIDEMIOLÓGICO CON MOSQUITO AEDES ====================
-        function getAedesSvgIcon(a97Count, r509Count) {
-            const isHighAlert = a97Count > 0;
-            const bgColor = isHighAlert ? '#be123c' : '#d97706';
-            const badgeText = a97Count > 0 ? `${a97Count}` : `${r509Count}`;
-
-            return L.divIcon({
-                className: 'custom-aedes-icon',
-                html: `
-                    <div class="relative flex items-center justify-center">
-                        <div class="aedes-marker-badge w-10 h-10 border-2 border-white shadow-lg" style="background:${bgColor};">
-                            <svg viewBox="0 0 64 64" width="26" height="26" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <!-- Alas del zancudo -->
-                                <ellipse cx="22" cy="24" rx="13" ry="5" transform="rotate(-28 22 24)" fill="rgba(255,255,255,0.85)"/>
-                                <ellipse cx="42" cy="24" rx="13" ry="5" transform="rotate(28 42 24)" fill="rgba(255,255,255,0.85)"/>
-                                <!-- Cuerpo rayado Aedes aegypti -->
-                                <ellipse cx="32" cy="36" rx="4.5" ry="13" fill="#1e293b"/>
-                                <line x1="28" y1="31" x2="36" y2="31" stroke="#ffffff" stroke-width="2"/>
-                                <line x1="28" y1="36" x2="36" y2="36" stroke="#ffffff" stroke-width="2"/>
-                                <line x1="28" y1="41" x2="36" y2="41" stroke="#ffffff" stroke-width="2"/>
-                                <!-- Cabeza y probóscide -->
-                                <circle cx="32" cy="20" r="3.5" fill="#ffffff"/>
-                                <line x1="32" y1="16.5" x2="32" y2="8" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
-                                <!-- Patas con bandas blancas -->
-                                <path d="M28 28 L14 18 L8 24" stroke="#ffffff" stroke-width="2" fill="none" stroke-linecap="round"/>
-                                <path d="M36 28 L50 18 L56 24" stroke="#ffffff" stroke-width="2" fill="none" stroke-linecap="round"/>
-                                <path d="M28 35 L12 36 L6 44" stroke="#ffffff" stroke-width="2" fill="none" stroke-linecap="round"/>
-                                <path d="M36 35 L52 36 L58 44" stroke="#ffffff" stroke-width="2" fill="none" stroke-linecap="round"/>
-                                <path d="M29 42 L16 52 L12 58" stroke="#ffffff" stroke-width="2" fill="none" stroke-linecap="round"/>
-                                <path d="M35 42 L48 52 L52 58" stroke="#ffffff" stroke-width="2" fill="none" stroke-linecap="round"/>
-                            </svg>
-                        </div>
-                        <span style="position:absolute; top:-6px; right:-8px; background:#0f172a; color:#fde047; font-size:10px; font-weight:800; padding:1px 5px; border-radius:999px; border:1.5px solid #ffffff;">
-                            ${badgeText}
-                        </span>
-                    </div>
-                `,
-                iconSize: [42, 42],
-                iconAnchor: [21, 21],
-                popupAnchor: [0, -20]
-            });
-        }
-
-        function initOrRefreshDengueMap() {
-            const mapEl = document.getElementById('dengueGeoMap');
-            if (!mapEl || typeof L === 'undefined') return;
-
-            if (!dengueMapInstance) {
-                dengueMapInstance = L.map('dengueGeoMap').setView([-8.1068, -79.0265], 12);
-                L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-                    attribution: '&copy; OpenStreetMap &copy; CARTO | Vigilancia Epidemiológica EsSalud',
-                    maxZoom: 18
-                }).addTo(dengueMapInstance);
-                dengueMapLayerGroup = L.layerGroup().addTo(dengueMapInstance);
-            }
-            dengueMapInstance.invalidateSize();
-            renderEpidemiologicalMap();
-        }
-
-        function renderEpidemiologicalMap() {
-            if (!dengueMapInstance || !dengueMapLayerGroup) return;
-            dengueMapLayerGroup.clearLayers();
-
-            const activeIPRESS = getActiveIPRESS();
-            const mesVal = document.getElementById('filterMes').value;
-            const turnoVal = document.getElementById('filterTurno').value;
-            const radiusMode = document.getElementById('mapCercoRadius').value;
-
-            const ipressStats = {};
-
-            rawRecordsData.forEach(r => {
-                if (activeIPRESS !== 'ALL' && r.est !== activeIPRESS) return;
-                if (mesVal !== 'ALL' && r.monthIdx !== parseInt(mesVal, 10)) return;
-                if (turnoVal !== 'ALL' && getRecordTurno(r) !== turnoVal) return;
-
-                const cat = classifyDengueCode(r.diagLabel);
-                if (cat !== 'A97' && cat !== 'R509') return;
-
-                const est = r.est || 'H.I ALBRECHT';
-                if (!ipressStats[est]) {
-                    ipressStats[est] = { est, a97: 0, a971: 0, r509: 0, direcciones: new Set() };
-                }
-                if (cat === 'A97') {
-                    ipressStats[est].a97++;
-                    const sub = classifyDengueSubtype(r.diagLabel);
-                    if (sub === 'A971' || sub === 'A972') ipressStats[est].a971++;
-                } else {
-                    ipressStats[est].r509++;
-                }
-                if (r.direccion) ipressStats[est].direcciones.add(r.direccion);
-            });
-
-            const focosList = Object.values(ipressStats).sort((a, b) => (b.a97 * 3 + b.r509) - (a.a97 * 3 + a.r509));
-            const bounds = [];
-
-            const actionContainer = document.getElementById('cercoActionList');
-            actionContainer.innerHTML = '';
-            document.getElementById('lblCercoTotalFocos').innerText = `${focosList.length} IPRESS con casos`;
-
-            if (focosList.length === 0) {
-                actionContainer.innerHTML = '<div class="text-center py-6 text-slate-400">No hay casos de Dengue o febriles para geolocalizar en este filtro.</div>';
-                return;
-            }
-
-            focosList.forEach((item, idx) => {
-                const geo = IPRESS_GEO_CATALOG[item.est] || {
-                    lat: -8.1068 + ((idx % 5) - 2) * 0.012,
-                    lng: -79.0265 + (Math.floor(idx / 5) - 1) * 0.014,
-                    dir: `Jurisdicción ${item.est}`,
-                    distrito: 'Trujillo'
-                };
-
-                bounds.push([geo.lat, geo.lng]);
-
-                // Dibujar anillos del Cerco Epidemiológico (400m, 200m, 100m)
-                if (radiusMode === 'ALL' || radiusMode === '400') {
-                    L.circle([geo.lat, geo.lng], {
-                        radius: 400,
-                        color: '#06b6d4',
-                        weight: 1.5,
-                        dashArray: '5, 5',
-                        fillColor: '#06b6d4',
-                        fillOpacity: 0.07
-                    }).addTo(dengueMapLayerGroup);
-                }
-
-                if (radiusMode === 'ALL' || radiusMode === '200' || radiusMode === '400') {
-                    L.circle([geo.lat, geo.lng], {
-                        radius: 200,
-                        color: '#f59e0b',
-                        weight: 2,
-                        fillColor: '#f59e0b',
-                        fillOpacity: 0.14
-                    }).addTo(dengueMapLayerGroup);
-                }
-
-                L.circle([geo.lat, geo.lng], {
-                    radius: 100,
-                    color: '#e11d48',
-                    weight: 2.5,
-                    fillColor: '#e11d48',
-                    fillOpacity: 0.28
-                }).addTo(dengueMapLayerGroup);
-
-                const dirsArr = Array.from(item.direcciones).slice(0, 4);
-                const dirsHtml = dirsArr.length > 0
-                    ? `<div class="mt-1.5 pt-1.5 border-t border-slate-200"><strong>Direcciones registradas:</strong><br><span class="text-[11px] text-slate-600">${dirsArr.join(' · ')}</span></div>`
-                    : '';
-
-                const accionSugerida = item.a97 > 0
-                    ? 'Nebulización espacial + Control larvario 400m + Búsqueda activa de febriles'
-                    : 'Inspección domiciliaria de criaderos + Seguimiento clínico 48h';
-
-                const marker = L.marker([geo.lat, geo.lng], { icon: getAedesSvgIcon(item.a97, item.r509) })
-                    .addTo(dengueMapLayerGroup)
-                    .bindPopup(`
-                        <div style="min-width:230px; font-family:Inter,sans-serif;">
-                            <div style="font-weight:800; color:#881337; font-size:13px;">🦟 FOCO VECTORIAL: ${item.est}</div>
-                            <div style="font-size:11px; color:#475569; margin-bottom:6px;">📍 ${geo.dir}</div>
-                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:4px; background:#fff1f2; padding:6px; border-radius:6px; font-size:11px;">
-                                <div><strong>Dengue A97:</strong> <span style="color:#be123c; font-weight:800;">${item.a97}</span></div>
-                                <div><strong>Con Alarma:</strong> <span style="color:#9f1239; font-weight:800;">${item.a971}</span></div>
-                                <div><strong>Febril R50.9:</strong> <span style="color:#b45309; font-weight:800;">${item.r509}</span></div>
-                                <div><strong>Cerco:</strong> 100m / 400m</div>
-                            </div>
-                            ${dirsHtml}
-                            <div style="margin-top:6px; font-size:10px; background:#fef3c7; color:#78350f; padding:4px 6px; border-radius:4px; font-weight:600;">
-                                ⚡ Acción: ${accionSugerida}
-                            </div>
-                        </div>
-                    `);
-
-                // Tarjeta lateral accionable
-                const card = document.createElement('div');
-                card.className = "bg-white p-3 rounded-lg border border-rose-200 hover:border-rose-400 shadow-2xs cursor-pointer transition-all";
-                card.innerHTML = `
-                    <div class="flex items-center justify-between">
-                        <span class="font-bold text-slate-900 text-xs">${idx + 1}. ${item.est}</span>
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${item.a97 > 0 ? 'bg-rose-600 text-white' : 'bg-amber-100 text-amber-900'}">
-                            ${item.a97} A97 · ${item.r509} Feb.
-                        </span>
-                    </div>
-                    <p class="text-[11px] text-slate-500 mt-0.5 truncate" title="${geo.dir}">📍 ${geo.dir}</p>
-                    ${dirsArr.length > 0 ? `<p class="text-[10px] text-indigo-700 mt-1 truncate">🏠 ${dirsArr[0]}</p>` : ''}
-                    <div class="mt-1.5 text-[10px] font-semibold text-rose-800 bg-rose-50 px-2 py-1 rounded">
-                        🦟 Cerco 100m–400m: ${item.a97 > 0 ? 'Fumigación + Abatización' : 'Control Larvario Preventivo'}
-                    </div>
-                `;
-                card.addEventListener('click', () => {
-                    dengueMapInstance.setView([geo.lat, geo.lng], 15);
-                    marker.openPopup();
-                });
-                actionContainer.appendChild(card);
-            });
-
-            if (bounds.length > 1) {
-                dengueMapInstance.fitBounds(bounds, { padding: [35, 35], maxZoom: 14 });
-            } else if (bounds.length === 1) {
-                dengueMapInstance.setView(bounds[0], 14);
-            }
-        }
-
-        // ==================== ACTUALIZACIÓN INTEGRAL DE VISTAS ====================
-        function renderDengueDedicatedAnalytics() {
-            const activeIPRESS = getActiveIPRESS();
-            const mesVal = document.getElementById('filterMes').value;
-            const selectTopic = document.getElementById('filterTopico').value;
-            const turnoVal = document.getElementById('filterTurno').value;
-
-            let totalDengue = 0;
-            let countA970 = 0, countA971 = 0, countA972 = 0;
-            const monthlyDengue = [0,0,0,0,0,0,0,0,0,0,0,0];
-            const estMap = {};
-            const topicMap = {};
-            const docMap = {};
-            let p1 = 0, p2 = 0, p3 = 0, p4 = 0, p5 = 0;
-            let sumP2 = 0, cntP2 = 0, sumP3 = 0, cntP3 = 0;
-
-            rawRecordsData.forEach(r => {
-                if (classifyDengueCode(r.diagLabel) !== 'A97') return;
-
-                const matchEst = (activeIPRESS === 'ALL') || (r.est === activeIPRESS);
-                const matchTop = (selectTopic === 'ALL') || (r.topic === selectTopic);
-                const matchTurno = (turnoVal === 'ALL') || (getRecordTurno(r) === turnoVal);
-
-                if (matchEst && matchTop && matchTurno) {
-                    monthlyDengue[r.monthIdx]++;
-                }
-
-                const matchMes = (mesVal === 'ALL') || (r.monthIdx === parseInt(mesVal, 10));
-                if (!matchEst || !matchTop || !matchMes || !matchTurno) return;
-
-                totalDengue++;
-                const sub = classifyDengueSubtype(r.diagLabel);
-                if (sub === 'A970') countA970++;
-                else if (sub === 'A971') countA971++;
-                else if (sub === 'A972') countA972++;
-
-                estMap[r.est] = (estMap[r.est] || 0) + 1;
-                topicMap[r.topic] = (topicMap[r.topic] || 0) + 1;
-                if (r.doctor) docMap[r.doctor] = (docMap[r.doctor] || 0) + 1;
-
-                if (r.prio === 'P1') p1++;
-                else if (r.prio === 'P2') { p2++; sumP2 += r.diffMin; cntP2++; }
-                else if (r.prio === 'P3') { p3++; sumP3 += r.diffMin; cntP3++; }
-                else if (r.prio === 'P4') p4++;
-                else if (r.prio === 'P5') p5++;
-            });
-
-            document.getElementById('dengueKpiTotal').innerText = totalDengue.toLocaleString('es-PE');
-            document.getElementById('dengueKpiSub').innerText = `A97.0: ${countA970} | A97.1: ${countA971} | A97.2: ${countA972}`;
-
-            const topEst = Object.entries(estMap).sort((a, b) => b[1] - a[1])[0] || [activeIPRESS !== 'ALL' ? activeIPRESS : 'H.I ALBRECHT', 0];
-            document.getElementById('dengueKpiTopCentro').innerText = topEst[0];
-            document.getElementById('dengueKpiTopCentroVal').innerText = `${topEst[1].toLocaleString('es-PE')} casos Dengue`;
-
-            const topTop = Object.entries(topicMap).sort((a, b) => b[1] - a[1])[0] || ['-', 0];
-            document.getElementById('dengueKpiTopTopico').innerText = topTop[0];
-            document.getElementById('dengueKpiTopTopicoVal').innerText = `${topTop[1].toLocaleString('es-PE')} atenciones`;
-
-            document.getElementById('dengueKpiTimeP2').innerText = cntP2 > 0 ? `${(sumP2 / cntP2).toFixed(1)} min` : '-';
-            document.getElementById('dengueKpiCountP2').innerText = `${cntP2.toLocaleString('es-PE')} casos Dengue P2`;
-
-            document.getElementById('dengueKpiTimeP3').innerText = cntP3 > 0 ? `${(sumP3 / cntP3).toFixed(1)} min` : '-';
-            document.getElementById('dengueKpiCountP3').innerText = `${cntP3.toLocaleString('es-PE')} casos Dengue P3`;
-
-            if (chartDengueTrend) {
-                chartDengueTrend.data.datasets[0].data = monthlyDengue;
-                chartDengueTrend.update();
-            }
-            if (chartDengueMedicos) {
-                const sDocs = Object.entries(docMap).sort((a, b) => b[1] - a[1]).slice(0, 6);
-                chartDengueMedicos.data.labels = sDocs.map(d => d[0]);
-                chartDengueMedicos.data.datasets[0].data = sDocs.map(d => d[1]);
-                chartDengueMedicos.update();
-            }
-            if (chartDengueEstablecimientos) {
-                const sEst = Object.entries(estMap).sort((a, b) => b[1] - a[1]).slice(0, 6);
-                chartDengueEstablecimientos.data.labels = sEst.map(e => e[0]);
-                chartDengueEstablecimientos.data.datasets[0].data = sEst.map(e => e[1]);
-                chartDengueEstablecimientos.update();
-            }
-            if (chartDengueTopicos) {
-                const sTop = Object.entries(topicMap).sort((a, b) => b[1] - a[1]);
-                chartDengueTopicos.data.labels = sTop.map(t => t[0]);
-                chartDengueTopicos.data.datasets[0].data = sTop.map(t => t[1]);
-                chartDengueTopicos.update();
-            }
-            if (chartDenguePrioridad) {
-                chartDenguePrioridad.data.datasets[0].data = [p3, p4, p5, p2, p1];
-                chartDenguePrioridad.update();
-            }
-
-            renderDengueEvalTable();
-            renderDengueConsolidatedTable();
-            renderOfficialIpressMatrix();
-            renderEpidemiologicalMap();
-        }
-
-        function renderDengueConsolidatedTable() {
-            const tbody = document.getElementById('dengueTableBody');
-            if (!tbody) return;
-
-            const activeIPRESS = getActiveIPRESS();
-            const selectTopic = document.getElementById('filterTopico').value;
-            const mesVal = document.getElementById('filterMes').value;
-            const turnoVal = document.getElementById('filterTurno').value;
-            const searchTerm = document.getElementById('dengueTableSearch').value.toLowerCase().trim();
-
-            const mapCons = {};
-            rawRecordsData.forEach(r => {
-                if (classifyDengueCode(r.diagLabel) !== 'A97') return;
-                if (activeIPRESS !== 'ALL' && r.est !== activeIPRESS) return;
-                if (selectTopic !== 'ALL' && r.topic !== selectTopic) return;
-                if (turnoVal !== 'ALL' && getRecordTurno(r) !== turnoVal) return;
-                if (mesVal !== 'ALL' && r.monthIdx !== parseInt(mesVal, 10)) return;
-
-                const key = `${r.est}___${r.topic}`;
-                if (!mapCons[key]) {
-                    mapCons[key] = { est: r.est, topic: r.topic, m: [0,0,0,0,0,0,0,0,0,0,0,0], total: 0 };
-                }
-                mapCons[key].m[r.monthIdx]++;
-                mapCons[key].total++;
-            });
-
-            let rows = Object.values(mapCons).sort((a, b) => b.total - a.total);
-            if (searchTerm) {
-                rows = rows.filter(x => `${x.est} ${x.topic}`.toLowerCase().includes(searchTerm));
-            }
-
-            const totalRows = rows.length;
-            const totalPages = Math.ceil(totalRows / denguePageSize) || 1;
-            if (dengueCurrentPage > totalPages) dengueCurrentPage = totalPages;
-
-            const start = (dengueCurrentPage - 1) * denguePageSize;
-            const pageData = rows.slice(start, start + denguePageSize);
-
-            tbody.innerHTML = '';
-            if (pageData.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="15" class="text-center py-6 text-slate-400">Sin casos de Dengue para los filtros seleccionados</td></tr>`;
-            } else {
-                pageData.forEach(item => {
-                    const tr = document.createElement('tr');
-                    tr.className = "hover:bg-rose-50/40 transition-colors";
-                    tr.innerHTML = `
-                        <td class="py-2.5 px-3 font-semibold text-slate-800">${item.est}</td>
-                        <td class="py-2.5 px-3 text-slate-700 font-medium">${item.topic}</td>
-                        ${item.m.map(val => `<td class="py-2.5 px-2 text-right">${val.toLocaleString('es-PE')}</td>`).join('')}
-                        <td class="py-2.5 px-3 text-right font-bold text-rose-900 bg-rose-50/80">${item.total.toLocaleString('es-PE')}</td>
-                    `;
-                    tbody.appendChild(tr);
-                });
-            }
-
-            document.getElementById('denguePageInfo').innerText = `Mostrando ${totalRows === 0 ? 0 : start + 1} - ${Math.min(start + denguePageSize, totalRows)} de ${totalRows} registros`;
-            document.getElementById('btnDenguePrev').disabled = dengueCurrentPage === 1;
-            document.getElementById('btnDengueNext').disabled = dengueCurrentPage >= totalPages;
         }
 
         function renderTurnoStats() {
@@ -3617,21 +2390,25 @@
             XLSX.writeFile(wb, "Sala_Situacional_Dengue_Febriles_Albrecht.xlsx");
         }
 
+        // Criterio epidemiológico estricto:
+        // 1. Exige fiebre (R50.x) codificada en el acto médico y ausencia de diagnóstico Dengue (A97.x).
+        // 2. Excluye actos que ya tienen un foco infeccioso/orgánico distinto explicado (ej. J00 resfriado, J02.9 faringitis, A09 diarrea aguda, N39.0 ITU, B08.4 boca-mano-pie, L03 celulitis, K80 colelitiasis, etc.).
         function classifySuspectDengueNoA97(r) {
             const codes = (r.allCodes && r.allCodes.length > 0)
                 ? r.allCodes
                 : [String(r.diagLabel || '').split('-')[0].trim().toUpperCase()];
 
             const hasA97 = codes.some(c => c.startsWith('A97'));
-            if (hasA97) return null;
+            if (hasA97) return null; // Ya codificado como Dengue
 
             const hasFever = codes.some(c => c.startsWith('R50'));
-            if (!hasFever) return null;
+            if (!hasFever) return null; // Sin fiebre no cumple definición de caso sospechoso de dengue
 
+            // Verificar si existe algún código diagnóstico distinto a fiebre (R50) y a síntomas compatibles con dengue
             const compatibleRegex = /^(R50|R53|R51|R10|R11|R21|M79\.1|M791|M25\.5|M255)/;
             const otherFocalCodes = codes.filter(c => c && c !== 'NO REGISTRADO' && !compatibleRegex.test(c));
             if (otherFocalCodes.length > 0) {
-                return null;
+                return null; // Tiene otro diagnóstico focal claro (resfriado J00, faringitis J02.9, ITU N39.0, EDA A09, etc.)
             }
 
             const compatList = [];
@@ -3714,7 +2491,6 @@
                     paciente: r.paciente || 'NO REGISTRADO EN TXT',
                     edadTxt: r.edadTxt || '-',
                     sexo: r.sexo || '-',
-                    direccion: r.direccion || '-',
                     fecha: r.fechaStr || r.dateYMD || '-',
                     hora: r.horaStr || '-',
                     turno: rTurno,
@@ -3736,6 +2512,7 @@
                 return;
             }
 
+            // Ordenar por nivel de sospecha (Alta sospecha primero) y fecha más reciente
             suspectRows.sort((a, b) => {
                 if (a.rankOrder !== b.rankOrder) return a.rankOrder - b.rankOrder;
                 return b.timeKey - a.timeKey;
@@ -3743,10 +2520,11 @@
 
             const wb = XLSX.utils.book_new();
 
+            // Hoja 1: Padrón Nominal Depurado de Febriles Indiferenciados sin Diagnóstico A97
             const wsPatientsData = [
                 [
                     "N°", "NIVEL DE SOSPECHA CLÍNICA", "ACTO MÉDICO", "DNI PACIENTE", "APELLIDOS Y NOMBRES DEL PACIENTE",
-                    "EDAD", "SEXO", "DIRECCIÓN", "FECHA ATENCIÓN", "HORA", "TURNO", "TÓPICO", "PRIORIDAD",
+                    "EDAD", "SEXO", "FECHA ATENCIÓN", "HORA", "TURNO", "TÓPICO", "PRIORIDAD",
                     "IPRESS ADSCRIPCIÓN", "SÍNTOMAS COMPATIBLES DETECTADOS", "TODOS LOS DIAGNÓSTICOS CIE-10 REGISTRADOS",
                     "DESTINO / RESULTADO ATENCIÓN", "MÉDICO QUE ATENDIÓ"
                 ]
@@ -3755,7 +2533,7 @@
             suspectRows.forEach((p, idx) => {
                 wsPatientsData.push([
                     idx + 1, p.nivel, p.actoMed, p.docPac, p.paciente,
-                    p.edadTxt, p.sexo, p.direccion, p.fecha, p.hora, p.turno, p.topic, p.prio,
+                    p.edadTxt, p.sexo, p.fecha, p.hora, p.turno, p.topic, p.prio,
                     p.est, p.sintomasCompatibles, p.diagsTexto, p.resultAtencion, p.doctor
                 ]);
             });
@@ -3763,11 +2541,12 @@
             const wsPatients = XLSX.utils.aoa_to_sheet(wsPatientsData);
             wsPatients['!cols'] = [
                 { wch: 6 }, { wch: 46 }, { wch: 13 }, { wch: 13 }, { wch: 34 },
-                { wch: 8 }, { wch: 7 }, { wch: 32 }, { wch: 14 }, { wch: 10 }, { wch: 11 }, { wch: 18 }, { wch: 10 },
+                { wch: 8 }, { wch: 7 }, { wch: 14 }, { wch: 10 }, { wch: 11 }, { wch: 18 }, { wch: 10 },
                 { wch: 24 }, { wch: 34 }, { wch: 52 }, { wch: 24 }, { wch: 34 }
             ];
             XLSX.utils.book_append_sheet(wb, wsPatients, "Sospechosos_Sin_A97");
 
+            // Hoja 2: Ranking de Médicos por Subregistro de Síndromes Febriles Indiferenciados
             const docRanking = Object.values(doctorStats)
                 .map(d => {
                     const totalSinA97 = d.altaSospechaSinA97 + d.soloFiebreR509SinA97;
@@ -3819,6 +2598,7 @@
             const mesVal = document.getElementById('filterMes').value;
             const turnoVal = document.getElementById('filterTurno').value;
 
+            // Indexar episodios de hospitalización por Acto Médico y DNI para detectar fallecidos/desenlace hospitalario
             const hospByActo = new Map();
             const hospByDni = new Map();
             (hospEpisodesData || []).forEach(ep => {
@@ -3850,6 +2630,7 @@
                 const hasA97 = codes.some(c => c.startsWith('A97'));
                 if (!hasA97) return;
 
+                // Identificar el diagnóstico A97 más severo del acto
                 let subtipo = 'A979';
                 let diagDenguePrincipal = r.diagLabel || 'A97 - DENGUE';
                 const allDiagsArr = (r.allDiags && r.allDiags.length > 0) ? r.allDiags : [diagDenguePrincipal];
@@ -3874,6 +2655,7 @@
                     rankClinico = 4;
                 }
 
+                // Verificar fallecimiento en Emergencia o en Hospitalización vinculada
                 const resEmergUpper = String(r.resultAtencion || '').toUpperCase();
                 const hospMatch = hospByActo.get(String(r.actoMed || '').trim()) || (r.docPac ? hospByDni.get(String(r.docPac).trim()) : null);
 
@@ -3925,7 +2707,6 @@
                     paciente: r.paciente || 'NO REGISTRADO EN TXT',
                     edadTxt: r.edadTxt || '-',
                     sexo: r.sexo || '-',
-                    direccion: r.direccion || '-',
                     fecha: r.fechaStr || r.dateYMD || '-',
                     hora: r.horaStr || '-',
                     turno: rTurno,
@@ -3946,6 +2727,7 @@
                 return;
             }
 
+            // Ordenar: 1° Fallecidos, 2° Dengue Grave (A97.2), 3° Con Signos de Alarma (A97.1), 4° Sin Signos (A97.0)
             confirmedRows.sort((a, b) => {
                 if (a.esFallecido !== b.esFallecido) return a.esFallecido ? -1 : 1;
                 if (a.rankClinico !== b.rankClinico) return a.rankClinico - b.rankClinico;
@@ -3954,9 +2736,10 @@
 
             const wb = XLSX.utils.book_new();
 
+            // Hoja 1: Padrón Nominal Completo de Dengue (A97.x) para Auditoría Médica
             const headers = [
                 "N°", "CONDICIÓN VITAL / ALERTA AUDITORÍA", "CLASIFICACIÓN DENGUE", "ACTO MÉDICO",
-                "DNI PACIENTE", "APELLIDOS Y NOMBRES DEL PACIENTE", "EDAD", "SEXO", "DIRECCIÓN",
+                "DNI PACIENTE", "APELLIDOS Y NOMBRES DEL PACIENTE", "EDAD", "SEXO",
                 "FECHA ATENCIÓN", "HORA", "TURNO", "TÓPICO", "PRIORIDAD", "IPRESS ADSCRIPCIÓN",
                 "DIAGNÓSTICO DENGUE (CIE-10)", "TODOS LOS DIAGNÓSTICOS DEL ACTO",
                 "DESTINO / RESULTADO EMERGENCIA", "SEGUIMIENTO / DESENLACE HOSPITALIZACIÓN", "MÉDICO QUE ATENDIÓ"
@@ -3966,7 +2749,7 @@
             confirmedRows.forEach((p, idx) => {
                 wsAllData.push([
                     idx + 1, p.condicionVital, p.clasificacionClinica, p.actoMed,
-                    p.docPac, p.paciente, p.edadTxt, p.sexo, p.direccion,
+                    p.docPac, p.paciente, p.edadTxt, p.sexo,
                     p.fecha, p.hora, p.turno, p.topic, p.prio, p.est,
                     p.diagDenguePrincipal, p.todosDiags, p.resultAtencion, p.detalleDesenlaceHosp, p.doctor
                 ]);
@@ -3975,18 +2758,19 @@
             const wsAll = XLSX.utils.aoa_to_sheet(wsAllData);
             wsAll['!cols'] = [
                 { wch: 6 }, { wch: 36 }, { wch: 34 }, { wch: 13 },
-                { wch: 13 }, { wch: 34 }, { wch: 8 }, { wch: 7 }, { wch: 32 },
+                { wch: 13 }, { wch: 34 }, { wch: 8 }, { wch: 7 },
                 { wch: 14 }, { wch: 10 }, { wch: 11 }, { wch: 20 }, { wch: 10 }, { wch: 24 },
                 { wch: 40 }, { wch: 50 }, { wch: 26 }, { wch: 44 }, { wch: 34 }
             ];
             XLSX.utils.book_append_sheet(wb, wsAll, "Padron_Dengue_A97");
 
+            // Hoja 2: Casos Prioritarios de Auditoría (Fallecidos + Dengue Grave A97.2 + Con Signos de Alarma A97.1)
             const criticosAuditoria = confirmedRows.filter(p => p.esFallecido || p.rankClinico <= 2);
             const wsCritData = [headers];
             criticosAuditoria.forEach((p, idx) => {
                 wsCritData.push([
                     idx + 1, p.condicionVital, p.clasificacionClinica, p.actoMed,
-                    p.docPac, p.paciente, p.edadTxt, p.sexo, p.direccion,
+                    p.docPac, p.paciente, p.edadTxt, p.sexo,
                     p.fecha, p.hora, p.turno, p.topic, p.prio, p.est,
                     p.diagDenguePrincipal, p.todosDiags, p.resultAtencion, p.detalleDesenlaceHosp, p.doctor
                 ]);
@@ -3995,6 +2779,7 @@
             wsCrit['!cols'] = wsAll['!cols'];
             XLSX.utils.book_append_sheet(wb, wsCrit, "Fallecidos_y_Alarma_Grave");
 
+            // Hoja 3: Resumen por Médico Tratante
             const docList = Object.values(doctorStats).sort((a, b) => b.total - a.total);
             const wsDocData = [
                 ["N°", "MÉDICO / PROFESIONAL", "SIN ALARMA (A97.0)", "CON ALARMA (A97.1)", "DENGUE GRAVE (A97.2)", "NO ESP. (A97.9)", "TOTAL DENGUE A97", "FALLECIDOS"]
@@ -4609,6 +3394,7 @@
                 badgeMes.innerText = mesVal === 'ALL' ? 'Solo Dengue · Anual' : `Solo Dengue · Mes: ${MONTHS[parseInt(mesVal, 10)]}`;
             }
 
+            // Filtrado estricto: SOLO CASOS DE DENGUE (A97.x) + IPRESS + Mes + Servicio
             const baseFiltered = hospEpisodesData.filter(ep => {
                 if (!ep.isDengue) return false;
                 const matchEst = (activeIPRESS === 'ALL') || (ep.est === activeIPRESS);
@@ -4849,11 +3635,7 @@
             });
 
             document.getElementById('kpiTotal').innerText = total.toLocaleString('es-PE');
-
-            if (activeSystemMode === 'GENERAL') {
-                document.getElementById('recordCount').innerText = `${total.toLocaleString('es-PE')} atenciones`;
-                document.getElementById('recordCount').className = "text-xs font-semibold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-200";
-            }
+            document.getElementById('recordCount').innerText = `${total.toLocaleString('es-PE')} atenciones`;
 
             if (activeIPRESS !== 'ALL') {
                 document.getElementById('kpiTopCentro').innerText = activeIPRESS;
@@ -4900,25 +3682,13 @@
 
             updateCharts(monthlyTotals, estMap, topicMap, docMap, topDiagsList, total);
             currentPage = 1;
-            dengueCurrentPage = 1;
             hospCurrentPage = 1;
-
-            // Actualizar Sistema General
             renderTable();
             renderEvalTable();
             renderTurnoStats();
-            renderTotalHourlyFlow();
-
-            // Actualizar Sistema Dengue
             renderDengueRadar();
+            renderTotalHourlyFlow();
             renderHospitalizacion();
-            renderDengueDedicatedAnalytics();
-
-            if (activeSystemMode === 'DENGUE') {
-                const dCount = document.getElementById('dengueKpiTotal').innerText;
-                document.getElementById('recordCount').innerText = `${dCount} casos Dengue A97`;
-                document.getElementById('recordCount').className = "text-xs font-semibold text-rose-700 bg-rose-50 px-2.5 py-1 rounded-full border border-rose-200";
-            }
         }
 
         function initCharts() {
@@ -5061,85 +3831,6 @@
                     plugins: {
                         legend: { display: false },
                         datalabels: horizontalBarLabels
-                    }
-                }
-            });
-
-            // Gráficos dedicados del Sistema Dengue
-            const ctxDengueTrend = document.getElementById('chartDengueTrend').getContext('2d');
-            chartDengueTrend = new Chart(ctxDengueTrend, {
-                type: 'bar',
-                data: { labels: MONTHS, datasets: [{ label: 'Casos Dengue', data: [], backgroundColor: 'rgba(225, 29, 72, 0.85)', borderRadius: 6 }] },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    layout: { padding: { top: 22 } },
-                    plugins: { legend: { display: false }, datalabels: { ...verticalBarLabels, color: '#881337' } },
-                    scales: { y: { beginAtZero: true } }
-                }
-            });
-
-            const ctxDengueMedicos = document.getElementById('chartDengueMedicos').getContext('2d');
-            chartDengueMedicos = new Chart(ctxDengueMedicos, {
-                type: 'bar',
-                data: { labels: [], datasets: [{ label: 'Dengue', data: [], backgroundColor: 'rgba(217, 119, 6, 0.85)', borderRadius: 6 }] },
-                options: {
-                    indexAxis: 'y',
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    layout: { padding: { left: 4, right: 38 } },
-                    scales: { y: { ticks: { font: { size: 9.5 }, autoSkip: false } } },
-                    plugins: { legend: { display: false }, datalabels: horizontalBarLabels }
-                }
-            });
-
-            const ctxDengueEst = document.getElementById('chartDengueEstablecimientos').getContext('2d');
-            chartDengueEstablecimientos = new Chart(ctxDengueEst, {
-                type: 'bar',
-                data: { labels: [], datasets: [{ label: 'Dengue', data: [], backgroundColor: 'rgba(225, 29, 72, 0.85)', borderRadius: 6 }] },
-                options: {
-                    indexAxis: 'y',
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    layout: { padding: { right: 45 } },
-                    plugins: { legend: { display: false }, datalabels: horizontalBarLabels }
-                }
-            });
-
-            const ctxDengueTop = document.getElementById('chartDengueTopicos').getContext('2d');
-            chartDengueTopicos = new Chart(ctxDengueTop, {
-                type: 'bar',
-                data: { labels: [], datasets: [{ label: 'Dengue', data: [], backgroundColor: 'rgba(245, 158, 11, 0.85)', borderRadius: 6 }] },
-                options: {
-                    indexAxis: 'y',
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    layout: { padding: { right: 45 } },
-                    plugins: { legend: { display: false }, datalabels: horizontalBarLabels }
-                }
-            });
-
-            const ctxDenguePrio = document.getElementById('chartDenguePrioridad').getContext('2d');
-            chartDenguePrioridad = new Chart(ctxDenguePrio, {
-                type: 'doughnut',
-                data: {
-                    labels: ['P3 Urgencia Mayor', 'P4 Urgencia Menor', 'P5 Consulta', 'P2 Emergencia', 'P1 Riesgo Vida'],
-                    datasets: [{ data: [0, 0, 0, 0, 0], backgroundColor: ['#2563eb', '#06b6d4', '#10b981', '#f59e0b', '#ef4444'] }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 9 } } },
-                        datalabels: {
-                            display: (ctx) => {
-                                const sum = ctx.dataset.data.reduce((a, b) => a + b, 0);
-                                return sum > 0 && (ctx.dataset.data[ctx.dataIndex] / sum) > 0.04;
-                            },
-                            color: '#ffffff',
-                            font: { weight: 'bold', size: 9 },
-                            formatter: (value) => value.toLocaleString('es-PE')
-                        }
                     }
                 }
             });
@@ -5655,12 +4346,6 @@
             if (hEst) hEst.value = 'ALL';
             const hPacSearch = document.getElementById('hospPatientSearch');
             if (hPacSearch) hPacSearch.value = '';
-            const repMode = document.getElementById('reportViewMode');
-            if (repMode) repMode.value = 'DAILY_3';
-            const repDate = document.getElementById('reportExactDate');
-            if (repDate) { repDate.value = ''; repDate.classList.add('hidden'); }
-            const dTableSearch = document.getElementById('dengueTableSearch');
-            if (dTableSearch) dTableSearch.value = '';
             updateDashboard();
         }
 
@@ -5672,6 +4357,7 @@
             let dateStr = String(valDate).trim();
             let timeStr = valTime ? String(valTime).trim() : '';
 
+            // Normalize Spanish a.m./p.m. into 24h HH:MM:SS if present
             if (timeStr) {
                 const isPM = /p\.?\s*m\.?/i.test(timeStr);
                 const isAM = /a\.?\s*m\.?/i.test(timeStr);
@@ -5794,14 +4480,13 @@
             let idxRegAdm = headerRow.findIndex(h => h === 'FECHOREGADM');
             let idxResult = headerRow.findIndex(h => h === 'RESULT_ATENCION');
 
-            // Campos nominales y dirección del paciente
+            // Campos nominales del paciente (para auditoría Excel)
             let idxDocPac = headerRow.findIndex(h => h === 'DOC_PAC' || h === 'DNI' || h === 'NUM_DOC' || h === 'DOCUMENTO');
             let idxPaciente = headerRow.findIndex(h => h === 'PACIENTE' || h === 'NOM_PACIENTE' || h === 'APELLIDOS_NOMBRES');
             let idxAnnos = headerRow.findIndex(h => h === 'ANNOS' || h === 'EDAD');
             let idxMeses = headerRow.findIndex(h => h === 'MESES');
             let idxDias = headerRow.findIndex(h => h === 'DIAS');
             let idxSexo = headerRow.findIndex(h => h === 'SEXO');
-            let idxDireccion = headerRow.findIndex(h => h === 'DIRECCION' || h === 'DOMICILIO' || h === 'DIR_PAC' || h.includes('DIRECC'));
 
             if (idxEst === -1 || idxTopico === -1) return;
 
@@ -5810,8 +4495,8 @@
                 const c = up.split('-')[0].trim().replace('.', '');
                 if (c === 'A972' || up.includes('DENGUE GRAVE')) return 6;
                 if (c === 'A971' || up.includes('CON SIGNOS DE ALARMA')) return 5;
-                if (c.startsWith('A97')) return 4;
-                if (c.startsWith('R50')) return 3;
+                if (c.startsWith('A97')) return 4; // A97.0 / A97.9
+                if (c.startsWith('R50')) return 3; // Fiebre prevalece sobre inespecíficos
                 if (c.startsWith('R53') || c.startsWith('R51') || c.startsWith('R104')) return 2;
                 if (c && c !== 'NO REGISTRADO') return 1;
                 return 0;
@@ -5833,7 +4518,6 @@
 
                 const docPac = idxDocPac !== -1 && r[idxDocPac] ? String(r[idxDocPac]).trim() : '';
                 const paciente = idxPaciente !== -1 && r[idxPaciente] ? String(r[idxPaciente]).trim() : '';
-                const direccion = idxDireccion !== -1 && r[idxDireccion] ? String(r[idxDireccion]).trim() : '';
                 const sexo = idxSexo !== -1 && r[idxSexo] ? String(r[idxSexo]).trim() : '';
                 const annos = idxAnnos !== -1 ? (parseInt(r[idxAnnos], 10) || 0) : 0;
                 const meses = idxMeses !== -1 ? (parseInt(r[idxMeses], 10) || 0) : 0;
@@ -5925,7 +4609,7 @@
 
                 const itemActual = {
                     actoMed, est, topic, doctor, diagLabel, monthIdx, prio, diffMin: calcDiff, turno, hour: hourNum, dateYMD,
-                    fechaStr, horaStr, docPac, paciente, edadTxt, sexo, direccion, resultAtencion: resultAtencionRaw,
+                    fechaStr, horaStr, docPac, paciente, edadTxt, sexo, resultAtencion: resultAtencionRaw,
                     allCodes: code ? [code] : [],
                     allDiags: (diagLabel && diagLabel !== 'NO REGISTRADO') ? [diagLabel] : [],
                     timeKey: dtAtenObj ? dtAtenObj.getTime() : 0,
@@ -5948,21 +4632,18 @@
                         itemActual.allDiags = prevDiags;
                         if (!itemActual.docPac && existente.docPac) itemActual.docPac = existente.docPac;
                         if (!itemActual.paciente && existente.paciente) itemActual.paciente = existente.paciente;
-                        if (!itemActual.direccion && existente.direccion) itemActual.direccion = existente.direccion;
                         globalMapaActos.set(actoMed, itemActual);
                     } else if (pCurr === pExist && existente.esObservacion && !itemActual.esObservacion) {
                         itemActual.allCodes = prevCodes;
                         itemActual.allDiags = prevDiags;
                         if (!itemActual.docPac && existente.docPac) itemActual.docPac = existente.docPac;
                         if (!itemActual.paciente && existente.paciente) itemActual.paciente = existente.paciente;
-                        if (!itemActual.direccion && existente.direccion) itemActual.direccion = existente.direccion;
                         globalMapaActos.set(actoMed, itemActual);
                     } else {
                         existente.allCodes = prevCodes;
                         existente.allDiags = prevDiags;
                         if (!existente.docPac && itemActual.docPac) existente.docPac = itemActual.docPac;
                         if (!existente.paciente && itemActual.paciente) existente.paciente = itemActual.paciente;
-                        if (!existente.direccion && itemActual.direccion) existente.direccion = itemActual.direccion;
                     }
                 }
             }
