@@ -73,6 +73,9 @@
                 padding-top: 8px !important;
                 padding-bottom: 8px !important;
             }
+            .print-only-banner {
+                display: block !important;
+            }
             .no-print,
             #loginModal,
             #pwdModal,
@@ -199,7 +202,7 @@
         Sincronizando base de datos...
     </div>
 
-    <!-- Navbar (100% idéntico al original) -->
+    <!-- Navbar -->
     <header class="bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 text-white shadow-lg sticky top-0 z-50">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center space-x-3">
@@ -263,6 +266,24 @@
     <!-- Main Container -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
+        <!-- Cabecera Oficial Exclusiva para Impresión (Fecha/Hora, Rango de Tiempo y Nota de Adscripción) -->
+        <div id="printReportHeader" class="hidden print-only-banner bg-white border-2 border-slate-800 rounded-lg p-3.5 mb-4 text-slate-900 shadow-none">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-400 pb-2 mb-2">
+                <div>
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-blue-900">EsSalud · Red Asistencial La Libertad · Hospital I Albrecht</p>
+                    <h2 id="printReportTitle" class="text-sm font-extrabold uppercase text-slate-950">Reporte Oficial de Vigilancia Epidemiológica y Emergencias</h2>
+                </div>
+                <div class="text-right text-[11px] leading-snug">
+                    <div><span class="font-bold text-slate-700">Fecha y Hora de Impresión:</span> <span id="printDateTimeVal" class="font-extrabold text-slate-950">-</span></div>
+                    <div><span class="font-bold text-slate-700">Rango de Tiempo del Reporte:</span> <span id="printDateRangeVal" class="font-extrabold text-blue-900">-</span></div>
+                    <div><span class="font-bold text-slate-700">Emitido por DNI:</span> <span id="printUserVal" class="font-semibold text-slate-900">-</span></div>
+                </div>
+            </div>
+            <div class="bg-amber-50 border border-amber-400 rounded px-3 py-1.5 text-[11px] text-slate-900 leading-relaxed">
+                <strong>Nota Aclaratoria:</strong> Los datos consignados en el presente reporte corresponden a <strong>pacientes atendidos en el Hospital I Albrecht</strong>, pero cuya <strong>IPRESS de adscripción</strong> corresponde a: <strong id="printIpressAdscripcionVal" class="text-rose-900 uppercase">TODAS LAS IPRESS ADSCRITAS</strong> (Ámbito: <span id="printRegionVal" class="font-bold">Todas las Regiones</span>).
+            </div>
+        </div>
+
         <!-- Controls & Filters Bar -->
         <div class="no-print bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-wrap gap-4 items-center justify-between">
             <div class="flex flex-wrap items-center gap-3 w-full lg:w-auto">
@@ -270,8 +291,15 @@
                     <i data-lucide="filter" class="w-4 h-4 text-blue-600"></i>
                     <span>IPRESS Adscripción:</span>
                 </div>
+
+                <!-- Selector Agrupado por Región: La Libertad vs Otros -->
+                <select id="filterRegion" title="Filtrar centros por Red Asistencial La Libertad u Otras Redes" class="bg-indigo-50 border border-indigo-300 text-indigo-950 font-semibold text-xs sm:text-sm rounded-lg p-2 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    <option value="ALL">🌎 Todas las Regiones</option>
+                    <option value="LA_LIBERTAD">📍 Red La Libertad</option>
+                    <option value="OTROS">🏥 Otros (Otras Redes)</option>
+                </select>
                 
-                <div class="relative min-w-[260px]">
+                <div class="relative min-w-[240px]">
                     <input type="text" id="searchEstablecimiento" list="listEstablecimientos" placeholder="🔍 Escribe o busca IPRESS..." class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-xs sm:text-sm rounded-lg p-2 focus:ring-2 focus:ring-blue-500 focus:outline-none">
                     <datalist id="listEstablecimientos"></datalist>
                 </div>
@@ -385,7 +413,7 @@
 
         <div id="moduleDengueSection" class="space-y-6">
         <!-- ========================================================================= -->
-        <!-- BLOQUE INTEGRAL 1: SALA SITUACIONAL DE DENGUE, FEBRILES Y HOSPITALIZADOS  -->
+        <!-- BLOQUE INTEGRAL 1: SALA SITUACIONAL DE DENGUE, REPORTE OFICIAL Y CENSO    -->
         <!-- ========================================================================= -->
         <div class="space-y-6">
 
@@ -623,7 +651,64 @@
                 </div>
             </div>
 
-            <!-- 1B. CENSO HOSPITALARIO Y CONTROL DE EGRESOS SOLO DE DENGUE (A97.x) - DEBAJO DE FEBRILES -->
+            <!-- 1B. REPORTE DIARIO OFICIAL POR IPRESS (SOLO DENGUE CON Y SIN SEÑALES DE ALARMA) -->
+            <div class="bg-white rounded-xl border-2 border-slate-300 shadow-md overflow-hidden">
+                <div class="p-4 sm:p-5 bg-gradient-to-r from-slate-900 via-rose-950 to-slate-900 text-white flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-amber-400 text-slate-950 rounded-full">Cuadro Oficial · Reporte Diario por IPRESS</span>
+                            <h3 class="font-bold text-base sm:text-lg">
+                                Seguimiento Diario de Atenciones Dengue Sin Alarma (A97.0) y Con Alarma (A97.1 / A97.2) por Servicio
+                            </h3>
+                        </div>
+                        <p class="text-xs text-slate-300 mt-1">
+                            Desglose diario exclusivo de <span class="text-amber-300 font-semibold">Casos de Dengue (Con y Sin Señales de Alarma)</span> en <span class="text-amber-200 font-semibold">Emergencia</span> y <span class="text-cyan-300 font-semibold">Hospitalización</span> según IPRESS seleccionada
+                        </p>
+                    </div>
+                    <div class="no-print flex flex-wrap items-center gap-2">
+                        <select id="reportRegionSelect" title="Filtrar IPRESS por Región" class="bg-slate-800 text-indigo-300 font-bold text-xs border border-indigo-400/50 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+                            <option value="ALL">🌎 Todas las Regiones</option>
+                            <option value="LA_LIBERTAD">📍 Red La Libertad</option>
+                            <option value="OTROS">🏥 Otros (Otras Redes)</option>
+                        </select>
+                        <div class="relative min-w-[200px]">
+                            <input type="text" id="reportIpressSearch" list="listEstablecimientos" placeholder="🔍 Escribir nombre de IPRESS..." title="Escribe parte del nombre de la IPRESS para seleccionarla automáticamente" class="w-full bg-slate-800 text-white placeholder-slate-400 font-medium text-xs border border-cyan-400/50 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-cyan-400">
+                        </div>
+                        <select id="reportIpressSelect" title="Seleccionar IPRESS adscrita para remitir reporte a su Director" class="bg-slate-800 text-cyan-300 font-bold text-xs border border-cyan-400/50 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-cyan-400 max-w-[230px]">
+                            <option value="ALL">🏢 Todas las IPRESS (Consolidado Red)</option>
+                        </select>
+                        <select id="reportViewMode" class="bg-slate-800 text-amber-300 font-bold text-xs border border-amber-400/50 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                            <option value="DAILY_3">📅 Últimos 3 Días (Comparativo Diario)</option>
+                            <option value="DAILY_5">📅 Últimos 5 Días (Día por Día)</option>
+                            <option value="DAILY_7">📅 Últimos 7 Días (Semana Día a Día)</option>
+                            <option value="DAILY_ALL_MONTH">📅 Todos los Días del Mes Filtrado</option>
+                            <option value="SINGLE_DATE">📌 Un Día Específico</option>
+                            <option value="CONSOLIDATED">📊 Consolidado Total del Periodo</option>
+                        </select>
+                        <input type="date" id="reportExactDate" title="Seleccionar fecha específica" class="hidden bg-slate-800 text-white text-xs border border-slate-600 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                        <button id="btnExportOfficialMatrix" type="button" title="Descarga Excel con el Cuadro Oficial + Padrón Nominal de Pacientes con Dengue (Con y Sin Alarma) para remitir al Director de la IPRESS" class="px-3 py-1.5 text-xs bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow">
+                            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+                            <span>Exportar Excel + Padrón Dengue</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Píldoras resumen día a día -->
+                <div class="px-5 py-3 bg-amber-50/70 border-b border-amber-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <div class="flex items-center gap-2 font-bold text-slate-800">
+                        <i data-lucide="calendar-days" class="w-4 h-4 text-rose-600"></i>
+                        <span id="officialReportIpressBanner">IPRESS: TODAS LAS IPRESS ADSCRITAS</span>
+                    </div>
+                    <div id="dailySummaryPills" class="flex flex-wrap items-center gap-2"></div>
+                </div>
+
+                <!-- Cuadros diarios apilados -->
+                <div id="officialDailyMatricesContainer" class="p-5 bg-slate-50/70 space-y-6">
+                    <div class="text-center py-6 text-slate-400 text-xs">Cargando seguimiento diario por IPRESS...</div>
+                </div>
+            </div>
+
+            <!-- 1C. CENSO HOSPITALARIO Y CONTROL DE EGRESOS SOLO DE DENGUE (A97.x) -->
             <div id="hospitalizacionSection" class="bg-white rounded-xl border-2 border-amber-300 shadow-md overflow-hidden">
                 <div class="p-4 sm:p-5 bg-gradient-to-r from-amber-950 via-rose-950 to-slate-900 text-white flex flex-wrap items-center justify-between gap-4">
                     <div>
@@ -808,60 +893,7 @@
                 </div>
             </div>
 
-
-            <!-- 1C. REPORTE DIARIO OFICIAL POR IPRESS (SEGUIMIENTO DÍA POR DÍA) -->
-            <div class="bg-white rounded-xl border-2 border-slate-300 shadow-md overflow-hidden">
-                <div class="p-4 sm:p-5 bg-gradient-to-r from-slate-900 via-rose-950 to-slate-900 text-white flex flex-wrap items-center justify-between gap-4">
-                    <div>
-                        <div class="flex items-center gap-2">
-                            <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-amber-400 text-slate-950 rounded-full">Cuadro Oficial · Reporte Diario por IPRESS</span>
-                            <h3 class="font-bold text-base sm:text-lg">
-                                Seguimiento Diario de Atenciones Dengue (A97.0 / A97.1) y Fiebre (R50.9) por Servicio
-                            </h3>
-                        </div>
-                        <p class="text-xs text-slate-300 mt-1">
-                            Desglose diario en <span class="text-amber-300 font-semibold">Emergencia (Tópico y S. Observa.)</span> y <span class="text-cyan-300 font-semibold">Hospitalización (Pediatría, Medicina, Gineco, Cirugía)</span> según IPRESS seleccionada
-                        </p>
-                    </div>
-                    <div class="no-print flex flex-wrap items-center gap-2">
-                        <div class="relative min-w-[210px]">
-                            <input type="text" id="reportIpressSearch" list="listEstablecimientos" placeholder="🔍 Escribir nombre de IPRESS..." title="Escribe parte del nombre de la IPRESS para seleccionarla automáticamente" class="w-full bg-slate-800 text-white placeholder-slate-400 font-medium text-xs border border-cyan-400/50 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-cyan-400">
-                        </div>
-                        <select id="reportIpressSelect" title="Seleccionar IPRESS adscrita para remitir reporte a su Director" class="bg-slate-800 text-cyan-300 font-bold text-xs border border-cyan-400/50 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-cyan-400 max-w-[230px]">
-                            <option value="ALL">🏢 Todas las IPRESS (Consolidado Red)</option>
-                        </select>
-                        <select id="reportViewMode" class="bg-slate-800 text-amber-300 font-bold text-xs border border-amber-400/50 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-amber-400">
-                            <option value="DAILY_3">📅 Últimos 3 Días (Comparativo Diario)</option>
-                            <option value="DAILY_5">📅 Últimos 5 Días (Día por Día)</option>
-                            <option value="DAILY_7">📅 Últimos 7 Días (Semana Día a Día)</option>
-                            <option value="DAILY_ALL_MONTH">📅 Todos los Días del Mes Filtrado</option>
-                            <option value="SINGLE_DATE">📌 Un Día Específico</option>
-                            <option value="CONSOLIDATED">📊 Consolidado Total del Periodo</option>
-                        </select>
-                        <input type="date" id="reportExactDate" title="Seleccionar fecha específica" class="hidden bg-slate-800 text-white text-xs border border-slate-600 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-amber-400">
-                        <button id="btnExportOfficialMatrix" type="button" title="Descarga Excel con el Cuadro Oficial + Padrón Nominal de Pacientes (Acto Médico, Dirección, Teléfono, Diagnóstico) para remitir al Director de la IPRESS" class="px-3 py-1.5 text-xs bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow">
-                            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
-                            <span>Exportar Excel + Padrón Pacientes</span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Píldoras resumen día a día -->
-                <div class="px-5 py-3 bg-amber-50/70 border-b border-amber-200 flex flex-wrap items-center justify-between gap-3 text-xs">
-                    <div class="flex items-center gap-2 font-bold text-slate-800">
-                        <i data-lucide="calendar-days" class="w-4 h-4 text-rose-600"></i>
-                        <span id="officialReportIpressBanner">IPRESS: TODAS LAS IPRESS ADSCRITAS</span>
-                    </div>
-                    <div id="dailySummaryPills" class="flex flex-wrap items-center gap-2"></div>
-                </div>
-
-                <!-- Cuadros diarios apilados -->
-                <div id="officialDailyMatricesContainer" class="p-5 bg-slate-50/70 space-y-6">
-                    <div class="text-center py-6 text-slate-400 text-xs">Cargando seguimiento diario por IPRESS...</div>
-                </div>
-            </div>
-
-            <!-- 1E. MAPA DE CERCO EPIDEMIOLÓGICO CON MOSQUITO AEDES AEGYPTI -->
+            <!-- 1D. MAPA DE CERCO EPIDEMIOLÓGICO CON MOSQUITO AEDES AEGYPTI -->
             <div class="bg-white rounded-xl border-2 border-rose-300 shadow-md overflow-hidden">
                 <div class="p-4 sm:p-5 bg-gradient-to-r from-rose-950 via-red-900 to-slate-900 text-white flex flex-wrap items-center justify-between gap-4">
                     <div>
@@ -925,7 +957,7 @@
 
         </div>
 
-                </div>
+        </div>
 
 <div id="moduleGeneralSection" class="hidden space-y-6">
         <!-- ========================================================================= -->
@@ -1333,10 +1365,36 @@
             '41741857',
             '06275632',
             '17827846',
-            '17814977'
+            '17814977',
+            '43177202', // Directora Policlínico Víctor Larco
+            '42556738'  // Directora CAP III Metropolitano Trujillo
         ];
 
+        // Asignación automática de IPRESS por defecto según DNI de Dirección
+        const DNI_DEFAULT_IPRESS = {
+            '43177202': { ipress: 'POL. V.LARCO HERRERA', roleLabel: 'DIR. VÍCTOR LARCO' },
+            '42556738': { ipress: 'CAP III MET.TRUJILLO', roleLabel: 'DIR. METROPOLITANO III' }
+        };
+
+        // Clasificador de IPRESS de la Red Asistencial La Libertad vs Otras Redes
+        const LA_LIBERTAD_KEYWORDS = [
+            'ALBRECHT', 'LAZARTE', 'TRUJILLO', 'PORVENIR', 'FLORENCIA', 'ESPERANZA',
+            'MOCHE', 'LAREDO', 'VICTOR SOLES', 'AMAYA TUME', 'HUANCHACO', 'LARCO',
+            'PANTA', 'SALAVERRY', 'CHOCOPE', 'CASA GRANDE', 'CARTAVIO', 'PACASMAYO',
+            'CHEPEN', 'VIRU', 'ASCOPE', 'OTUZCO', 'HUAMACHUCO', 'SANTIAGO DE CHUCO',
+            'TAYABAMBA', 'CASCAS', 'PAIJA', 'GUADALUPE', 'SAN PEDRO DE LLOC',
+            'JEQUETEPEQUE', 'CHICAMA', 'SIMBAL', 'JULCAN', 'QUIRUVILCA', 'USQUIL',
+            'BOLIVAR', 'PATZ', 'PATAZ', 'SANCHEZ CARRION', 'GRAN CHIMU', 'LIBERTAD'
+        ];
+
+        function isLaLibertadIPRESS(estName) {
+            const up = String(estName || '').toUpperCase().trim();
+            if (!up) return false;
+            return LA_LIBERTAD_KEYWORDS.some(kw => up.includes(kw));
+        }
+
         const MONTHS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Set', 'Oct', 'Nov', 'Dic'];
+        const MONTHS_FULL = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SETIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
         const CODE_TO_TOPIC = {
             '01': 'MEDICINA 1', '02': 'MEDICINA 1', '03': 'PEDIATRIA 1',
             '04': 'GINECOLOGIA', '06': 'TOP. CIRUGIA', '07': 'SHOCK TRAUMA',
@@ -1405,7 +1463,6 @@
             if (up.includes('PACASMAYO')) return IPRESS_GEO_CATALOG['H.I PACASMAYO'];
             if (up.includes('CHEPEN')) return IPRESS_GEO_CATALOG['H.I CHEPEN'];
 
-            // Dispersión circular limpia alrededor de Trujillo para IPRESS externas/otras redes
             const angle = (fallbackIdx * 137.5) * (Math.PI / 180);
             const dist = 0.012 + (fallbackIdx % 6) * 0.004;
             return {
@@ -1503,7 +1560,87 @@
             }
         }
 
+        function updatePrintMetadataBanner() {
+            const now = new Date();
+            const fechaImp = now.toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+            const horaImp = now.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            const dtEl = document.getElementById('printDateTimeVal');
+            if (dtEl) dtEl.innerText = `${fechaImp} ${horaImp}`;
+
+            const userEl = document.getElementById('printUserVal');
+            if (userEl) {
+                const roleTag = DNI_DEFAULT_IPRESS[activeUser] ? ` (${DNI_DEFAULT_IPRESS[activeUser].roleLabel})` : (activeUser === ADMIN_DNI ? ' (ADMIN)' : '');
+                userEl.innerText = `${activeUser || '-'}${roleTag}`;
+            }
+
+            const titleEl = document.getElementById('printReportTitle');
+            if (titleEl) {
+                titleEl.innerText = activeSystemMode === 'DENGUE'
+                    ? 'Reporte Oficial de Seguimiento Epidemiológico de Dengue (A97.x) y Síndromes Febriles (R50.9)'
+                    : 'Reporte Oficial de Control de Atenciones en Emergencia y Tópicos';
+            }
+
+            const activeIPRESS = getActiveIPRESS();
+            const activeRegion = getActiveRegion();
+            const ipressAdscEl = document.getElementById('printIpressAdscripcionVal');
+            if (ipressAdscEl) {
+                ipressAdscEl.innerText = activeIPRESS === 'ALL'
+                    ? (activeRegion === 'LA_LIBERTAD' ? 'TODAS LAS IPRESS DE LA RED LA LIBERTAD' : (activeRegion === 'OTROS' ? 'IPRESS DE OTRAS REDES ASISTENCIALES' : 'TODAS LAS IPRESS ADSCRITAS'))
+                    : activeIPRESS;
+            }
+
+            const regEl = document.getElementById('printRegionVal');
+            if (regEl) {
+                regEl.innerText = activeRegion === 'LA_LIBERTAD'
+                    ? 'Red Asistencial La Libertad'
+                    : (activeRegion === 'OTROS' ? 'Otras Redes Asistenciales' : 'Todas las Regiones');
+            }
+
+            const mesVal = document.getElementById('filterMes').value;
+            const viewMode = document.getElementById('reportViewMode') ? document.getElementById('reportViewMode').value : 'CONSOLIDATED';
+            const exactDate = document.getElementById('reportExactDate') ? document.getElementById('reportExactDate').value : '';
+
+            let minYmd = '';
+            let maxYmd = '';
+
+            if (activeSystemMode === 'DENGUE' && viewMode === 'SINGLE_DATE' && exactDate) {
+                minYmd = exactDate;
+                maxYmd = exactDate;
+            } else {
+                rawRecordsData.forEach(r => {
+                    if (activeIPRESS !== 'ALL' && r.est !== activeIPRESS) return;
+                    if (!matchesRegionFilter(r.est)) return;
+                    if (mesVal !== 'ALL' && r.monthIdx !== parseInt(mesVal, 10)) return;
+                    if (r.dateYMD) {
+                        if (!minYmd || r.dateYMD < minYmd) minYmd = r.dateYMD;
+                        if (!maxYmd || r.dateYMD > maxYmd) maxYmd = r.dateYMD;
+                    }
+                });
+            }
+
+            const fmtYmd = (s) => {
+                if (!s || !s.includes('-')) return s;
+                const p = s.split('-');
+                return `${p[2]}/${p[1]}/${p[0]}`;
+            };
+
+            const rangeEl = document.getElementById('printDateRangeVal');
+            if (rangeEl) {
+                if (minYmd && maxYmd) {
+                    const mesTxt = mesVal !== 'ALL' ? ` (${MONTHS_FULL[parseInt(mesVal, 10)]})` : ' (Consolidado Anual)';
+                    rangeEl.innerText = minYmd === maxYmd
+                        ? `Día ${fmtYmd(minYmd)}${mesTxt}`
+                        : `Del ${fmtYmd(minYmd)} al ${fmtYmd(maxYmd)}${mesTxt}`;
+                } else if (mesVal !== 'ALL') {
+                    rangeEl.innerText = `Mes de ${MONTHS_FULL[parseInt(mesVal, 10)]}`;
+                } else {
+                    rangeEl.innerText = 'Periodo Completo (Enero - Diciembre)';
+                }
+            }
+        }
+
         function prepararGraficosParaImpresion() {
+            updatePrintMetadataBanner();
             const charts = [chartTrend, chartPrioridad, chartEstablecimientos, chartTopicos, chartMedicos, chartDiagnosticos, chartTurnos, chartDengueDiario, chartDengueHorario, chartDengueHorasPunta, chartTotalHorario, chartTotalHorasPunta, chartHospServicios];
             charts.forEach(chart => {
                 if (!chart || !chart.canvas) return;
@@ -1546,6 +1683,15 @@
 
             document.getElementById('btnModeGeneral').addEventListener('click', () => switchSystemMode('GENERAL'));
             document.getElementById('btnModeDengue').addEventListener('click', () => switchSystemMode('DENGUE'));
+
+            // Sincronización de Region (La Libertad vs Otros)
+            document.getElementById('filterRegion').addEventListener('change', (e) => {
+                syncRegionChange(e.target.value);
+            });
+            document.getElementById('reportRegionSelect').addEventListener('change', (e) => {
+                syncRegionChange(e.target.value);
+            });
+
             document.getElementById('reportIpressSearch').addEventListener('input', (e) => {
                 const text = e.target.value.trim();
                 const repSel = document.getElementById('reportIpressSelect');
@@ -1879,7 +2025,9 @@
         }
 
         function applyRolePermissions() {
-            document.getElementById('userBadge').innerText = `DNI: ${activeUser} ${activeUser === ADMIN_DNI ? '(ADMIN)' : ''}`;
+            const profile = DNI_DEFAULT_IPRESS[activeUser];
+            const tag = activeUser === ADMIN_DNI ? ' (ADMIN)' : (profile ? ` (${profile.roleLabel})` : '');
+            document.getElementById('userBadge').innerText = `DNI: ${activeUser}${tag}`;
             const btnUpload = document.getElementById('btnUploadContainer');
 
             if (activeUser === ADMIN_DNI) {
@@ -1921,36 +2069,137 @@
             document.getElementById('pwdModal').classList.add('hidden');
         }
 
-        function populateFilters() {
+        function getActiveRegion() {
+            const regEl = document.getElementById('filterRegion');
+            return regEl ? regEl.value : 'ALL';
+        }
+
+        function matchesRegionFilter(estName) {
+            const reg = getActiveRegion();
+            if (reg === 'ALL') return true;
+            const isLL = isLaLibertadIPRESS(estName);
+            return reg === 'LA_LIBERTAD' ? isLL : !isLL;
+        }
+
+        function syncRegionChange(newRegion) {
+            const topReg = document.getElementById('filterRegion');
+            const repReg = document.getElementById('reportRegionSelect');
+            if (topReg && topReg.value !== newRegion) topReg.value = newRegion;
+            if (repReg && repReg.value !== newRegion) repReg.value = newRegion;
+
+            const currentEst = document.getElementById('filterEstablecimiento').value;
+            rebuildEstablecimientoSelects(currentEst);
+            updateDashboard();
+        }
+
+        function rebuildEstablecimientoSelects(preserveEstValue = 'ALL') {
             const estSet = new Set([
                 ...currentData.map(d => d.est),
                 ...hospEpisodesData.filter(h => h.isDengue).map(h => h.est)
             ]);
-            const ests = [...estSet].filter(Boolean).sort();
-            const topicos = [...new Set(currentData.map(d => d.topic))].sort();
+            const allEsts = [...estSet].filter(Boolean).sort();
+            const regionMode = getActiveRegion();
+
+            const filteredEsts = allEsts.filter(e => {
+                if (regionMode === 'LA_LIBERTAD') return isLaLibertadIPRESS(e);
+                if (regionMode === 'OTROS') return !isLaLibertadIPRESS(e);
+                return true;
+            });
+
+            const llList = filteredEsts.filter(e => isLaLibertadIPRESS(e));
+            const otrosList = filteredEsts.filter(e => !isLaLibertadIPRESS(e));
 
             const selectEst = document.getElementById('filterEstablecimiento');
+            const repSel = document.getElementById('reportIpressSelect');
             const dataListEst = document.getElementById('listEstablecimientos');
 
-            selectEst.innerHTML = '<option value="ALL">🏢 Todas las IPRESS</option>';
+            const allLabel = regionMode === 'LA_LIBERTAD'
+                ? '📍 Todas las IPRESS - La Libertad'
+                : (regionMode === 'OTROS' ? '🏥 Todas las IPRESS - Otros' : '🏢 Todas las IPRESS');
+
+            const repAllLabel = regionMode === 'LA_LIBERTAD'
+                ? '📍 Todas las IPRESS - Red La Libertad'
+                : (regionMode === 'OTROS' ? '🏥 Todas las IPRESS - Otras Redes' : '🏢 Todas las IPRESS (Consolidado Red)');
+
+            selectEst.innerHTML = `<option value="ALL">${allLabel}</option>`;
+            if (repSel) repSel.innerHTML = `<option value="ALL">${repAllLabel}</option>`;
             dataListEst.innerHTML = '';
 
-            ests.forEach(e => {
-                selectEst.add(new Option(e, e));
+            const appendGroupedOptions = (targetSelect, prefixIcon = '') => {
+                if (!targetSelect) return;
+                if (regionMode === 'ALL' && llList.length > 0 && otrosList.length > 0) {
+                    const ogLL = document.createElement('optgroup');
+                    ogLL.label = `📍 RED LA LIBERTAD (${llList.length})`;
+                    llList.forEach(e => ogLL.appendChild(new Option(`${prefixIcon}${e}`, e)));
+                    targetSelect.appendChild(ogLL);
+
+                    const ogOtros = document.createElement('optgroup');
+                    ogOtros.label = `🏥 OTROS / OTRAS REDES (${otrosList.length})`;
+                    otrosList.forEach(e => ogOtros.appendChild(new Option(`${prefixIcon}${e}`, e)));
+                    targetSelect.appendChild(ogOtros);
+                } else {
+                    filteredEsts.forEach(e => targetSelect.add(new Option(`${prefixIcon}${e}`, e)));
+                }
+            };
+
+            appendGroupedOptions(selectEst, '');
+            appendGroupedOptions(repSel, '🏥 ');
+
+            filteredEsts.forEach(e => {
                 const opt = document.createElement('option');
                 opt.value = e;
                 dataListEst.appendChild(opt);
             });
 
-            selectEst.value = 'ALL';
-            document.getElementById('searchEstablecimiento').value = '';
+            const validTarget = (preserveEstValue && preserveEstValue !== 'ALL' && filteredEsts.includes(preserveEstValue))
+                ? preserveEstValue
+                : 'ALL';
 
-            const repSel = document.getElementById('reportIpressSelect');
-            if (repSel) {
-                repSel.innerHTML = '<option value="ALL">🏢 Todas las IPRESS (Consolidado Red)</option>';
-                ests.forEach(e => repSel.add(new Option(`🏥 ${e}`, e)));
-                repSel.value = 'ALL';
+            selectEst.value = validTarget;
+            if (repSel) repSel.value = validTarget;
+            document.getElementById('searchEstablecimiento').value = (validTarget === 'ALL') ? '' : validTarget;
+            const repSearch = document.getElementById('reportIpressSearch');
+            if (repSearch) repSearch.value = (validTarget === 'ALL') ? '' : validTarget;
+        }
+
+        function applyUserDefaultIpressIfAny() {
+            const profile = DNI_DEFAULT_IPRESS[activeUser];
+            if (!profile) return;
+
+            const topReg = document.getElementById('filterRegion');
+            const repReg = document.getElementById('reportRegionSelect');
+            if (topReg) topReg.value = 'LA_LIBERTAD';
+            if (repReg) repReg.value = 'LA_LIBERTAD';
+
+            rebuildEstablecimientoSelects('ALL');
+
+            const selectEst = document.getElementById('filterEstablecimiento');
+            const targetKey = profile.ipress.toUpperCase();
+            let matchedOpt = Array.from(selectEst.options).find(o => o.value.toUpperCase() === targetKey);
+            if (!matchedOpt) {
+                matchedOpt = Array.from(selectEst.options).find(o => o.value !== 'ALL' && o.value.toUpperCase().includes(targetKey));
             }
+            if (!matchedOpt && targetKey.includes('LARCO')) {
+                matchedOpt = Array.from(selectEst.options).find(o => o.value !== 'ALL' && o.value.toUpperCase().includes('LARCO'));
+            }
+            if (!matchedOpt && targetKey.includes('MET.TRUJILLO')) {
+                matchedOpt = Array.from(selectEst.options).find(o => o.value !== 'ALL' && o.value.toUpperCase().includes('MET') && o.value.toUpperCase().includes('TRUJILLO'));
+            }
+
+            if (matchedOpt) {
+                selectEst.value = matchedOpt.value;
+                document.getElementById('searchEstablecimiento').value = matchedOpt.value;
+                const repSel = document.getElementById('reportIpressSelect');
+                const repSearch = document.getElementById('reportIpressSearch');
+                if (repSel) repSel.value = matchedOpt.value;
+                if (repSearch) repSearch.value = matchedOpt.value;
+            }
+        }
+
+        function populateFilters() {
+            const topicos = [...new Set(currentData.map(d => d.topic))].sort();
+
+            rebuildEstablecimientoSelects('ALL');
 
             const selectTopico = document.getElementById('filterTopico');
             selectTopico.innerHTML = '<option value="ALL">Todos los Tópicos</option>';
@@ -1960,6 +2209,9 @@
             selectMes.innerHTML = '<option value="ALL">Todos los Meses</option>';
             MONTHS.forEach((m, idx) => selectMes.add(new Option(m, idx)));
             selectMes.value = String(new Date().getMonth());
+
+            // Aplicar selección automática por defecto si el DNI corresponde a Directora de IPRESS
+            applyUserDefaultIpressIfAny();
         }
 
         function populateHospFilters() {
@@ -1978,7 +2230,8 @@
 
             const textVal = document.getElementById('searchEstablecimiento').value.trim();
             if (textVal) {
-                const allEsts = [...new Set([...currentData.map(d => d.est), ...hospEpisodesData.map(h => h.est)])];
+                const allEsts = [...new Set([...currentData.map(d => d.est), ...hospEpisodesData.map(h => h.est)])]
+                    .filter(e => matchesRegionFilter(e));
                 const exact = allEsts.find(e => e.toLowerCase() === textVal.toLowerCase());
                 if (exact) return exact;
                 const partial = allEsts.find(e => e.toLowerCase().includes(textVal.toLowerCase()));
@@ -2021,10 +2274,11 @@
                 rawRecordsData.forEach(r => {
                     const rTurno = getRecordTurno(r);
                     if (rTurno !== turnoVal) return;
+                    const matchReg = matchesRegionFilter(r.est);
                     const matchEst = (activeIPRESS === 'ALL') || (r.est === activeIPRESS);
                     const matchTopico = (topico === 'ALL') || (r.topic === topico);
                     const matchMes = (mesIdx === 'ALL') || (r.monthIdx === parseInt(mesIdx));
-                    if (matchEst && matchTopico && matchMes) {
+                    if (matchReg && matchEst && matchTopico && matchMes) {
                         const key = `${r.est}___${r.topic}___${r.doctor}`;
                         if (!tempMap[key]) {
                             tempMap[key] = { est: r.est, topic: r.topic, doctor: r.doctor, m: [0,0,0,0,0,0,0,0,0,0,0,0] };
@@ -2036,9 +2290,10 @@
             }
 
             return currentData.filter(item => {
+                const matchReg = matchesRegionFilter(item.est);
                 const matchEst = (activeIPRESS === 'ALL') || (item.est === activeIPRESS);
                 const matchTopico = (topico === 'ALL') || (item.topic === topico);
-                return matchEst && matchTopico;
+                return matchReg && matchEst && matchTopico;
             }).map(item => {
                 if (mesIdx === 'ALL') return item;
                 const idx = parseInt(mesIdx);
@@ -2057,9 +2312,10 @@
             const sourceData = (turnoVal !== 'ALL') ? getFilteredData() : currentData;
 
             const filteredData = sourceData.filter(item => {
+                const matchReg = matchesRegionFilter(item.est);
                 const matchEst = (activeIPRESS === 'ALL') || (item.est === activeIPRESS);
                 const matchTop = (selectTopic === 'ALL') || (item.topic === selectTopic);
-                return matchEst && matchTop;
+                return matchReg && matchEst && matchTop;
             });
 
             const mapConsolidated = {};
@@ -2106,6 +2362,7 @@
             let grandCount = 0;
 
             rawRecordsData.forEach(r => {
+                const matchReg = matchesRegionFilter(r.est);
                 const matchEst = (activeIPRESS === 'ALL') || (r.est === activeIPRESS);
                 const matchTop = (selectTopic === 'ALL') || (r.topic === selectTopic);
                 const matchMes = (mesVal === 'ALL') || (r.monthIdx === parseInt(mesVal));
@@ -2116,7 +2373,7 @@
                 else if (prioSelected === 'P3') matchPrio = (r.prio === 'P3');
 
                 const matchTurno = (turnoVal === 'ALL') || (getRecordTurno(r) === turnoVal);
-                if (matchEst && matchTop && matchMes && matchPrio && matchTurno) {
+                if (matchReg && matchEst && matchTop && matchMes && matchPrio && matchTurno) {
                     const groupKey = (evalViewMode === 'TOPICO') ? r.topic : r.doctor;
                     if (!groupMap[groupKey]) groupMap[groupKey] = { name: groupKey, suma: 0, count: 0 };
                     groupMap[groupKey].suma += r.diffMin;
@@ -2184,13 +2441,14 @@
             const diagTurnoMap = {};
 
             rawRecordsData.forEach(r => {
+                const matchReg = matchesRegionFilter(r.est);
                 const matchEst = (activeIPRESS === 'ALL') || (r.est === activeIPRESS);
                 const matchTop = (selectTopic === 'ALL') || (r.topic === selectTopic);
                 const matchMes = (mesVal === 'ALL') || (r.monthIdx === parseInt(mesVal));
                 const rTurno = getRecordTurno(r);
                 const matchTurno = (turnoVal === 'ALL') || (rTurno === turnoVal);
 
-                if (matchEst && matchTop && matchMes && matchTurno) {
+                if (matchReg && matchEst && matchTop && matchMes && matchTurno) {
                     if (rTurno === 'MAÑANA') countManana++;
                     else if (rTurno === 'TARDE') countTarde++;
                     else if (rTurno === 'NOCHE') countNoche++;
@@ -2340,12 +2598,13 @@
             const hourlyTotal = new Array(24).fill(0);
 
             rawRecordsData.forEach(r => {
+                const matchReg = matchesRegionFilter(r.est);
                 const matchEst = (activeIPRESS === 'ALL') || (r.est === activeIPRESS);
                 const matchTop = (selectTopic === 'ALL') || (r.topic === selectTopic);
                 const rTurno = getRecordTurno(r);
                 const matchTurno = (turnoVal === 'ALL') || (rTurno === turnoVal);
 
-                if (!matchEst || !matchTop || !matchTurno) return;
+                if (!matchReg || !matchEst || !matchTop || !matchTurno) return;
 
                 const matchMes = (mesVal === 'ALL') || (r.monthIdx === parseInt(mesVal));
                 const cat = classifyDengueCode(r.diagLabel);
@@ -2671,25 +2930,21 @@
             XLSX.writeFile(wb, "Sala_Situacional_Dengue_Febriles_Albrecht.xlsx");
         }
 
-        // Criterio epidemiológico estricto:
-        // 1. Exige fiebre (R50.x) codificada en el acto médico y ausencia de diagnóstico Dengue (A97.x).
-        // 2. Excluye actos que ya tienen un foco infeccioso/orgánico distinto explicado (ej. J00 resfriado, J02.9 faringitis, A09 diarrea aguda, N39.0 ITU, B08.4 boca-mano-pie, L03 celulitis, K80 colelitiasis, etc.).
         function classifySuspectDengueNoA97(r) {
             const codes = (r.allCodes && r.allCodes.length > 0)
                 ? r.allCodes
                 : [String(r.diagLabel || '').split('-')[0].trim().toUpperCase()];
 
             const hasA97 = codes.some(c => c.startsWith('A97'));
-            if (hasA97) return null; // Ya codificado como Dengue
+            if (hasA97) return null;
 
             const hasFever = codes.some(c => c.startsWith('R50'));
-            if (!hasFever) return null; // Sin fiebre no cumple definición de caso sospechoso de dengue
+            if (!hasFever) return null;
 
-            // Verificar si existe algún código diagnóstico distinto a fiebre (R50) y a síntomas compatibles con dengue
             const compatibleRegex = /^(R50|R53|R51|R10|R11|R21|M79\.1|M791|M25\.5|M255)/;
             const otherFocalCodes = codes.filter(c => c && c !== 'NO REGISTRADO' && !compatibleRegex.test(c));
             if (otherFocalCodes.length > 0) {
-                return null; // Tiene otro diagnóstico focal claro (resfriado J00, faringitis J02.9, ITU N39.0, EDA A09, etc.)
+                return null;
             }
 
             const compatList = [];
@@ -2731,13 +2986,14 @@
             const doctorStats = {};
 
             rawRecordsData.forEach(r => {
+                const matchReg = matchesRegionFilter(r.est);
                 const matchEst = (activeIPRESS === 'ALL') || (r.est === activeIPRESS);
                 const matchTop = (selectTopic === 'ALL') || (r.topic === selectTopic);
                 const matchMes = (mesVal === 'ALL') || (r.monthIdx === parseInt(mesVal, 10));
                 const rTurno = getRecordTurno(r);
                 const matchTurno = (turnoVal === 'ALL') || (rTurno === turnoVal);
 
-                if (!matchEst || !matchTop || !matchMes || !matchTurno) return;
+                if (!matchReg || !matchEst || !matchTop || !matchMes || !matchTurno) return;
 
                 const docName = r.doctor || 'MÉDICO NO REGISTRADO';
                 if (!doctorStats[docName]) {
@@ -2793,7 +3049,6 @@
                 return;
             }
 
-            // Ordenar por nivel de sospecha (Alta sospecha primero) y fecha más reciente
             suspectRows.sort((a, b) => {
                 if (a.rankOrder !== b.rankOrder) return a.rankOrder - b.rankOrder;
                 return b.timeKey - a.timeKey;
@@ -2801,7 +3056,6 @@
 
             const wb = XLSX.utils.book_new();
 
-            // Hoja 1: Padrón Nominal Depurado de Febriles Indiferenciados sin Diagnóstico A97
             const wsPatientsData = [
                 [
                     "N°", "NIVEL DE SOSPECHA CLÍNICA", "ACTO MÉDICO", "DNI PACIENTE", "APELLIDOS Y NOMBRES DEL PACIENTE",
@@ -2827,7 +3081,6 @@
             ];
             XLSX.utils.book_append_sheet(wb, wsPatients, "Sospechosos_Sin_A97");
 
-            // Hoja 2: Ranking de Médicos por Subregistro de Síndromes Febriles Indiferenciados
             const docRanking = Object.values(doctorStats)
                 .map(d => {
                     const totalSinA97 = d.altaSospechaSinA97 + d.soloFiebreR509SinA97;
@@ -2879,7 +3132,6 @@
             const mesVal = document.getElementById('filterMes').value;
             const turnoVal = document.getElementById('filterTurno').value;
 
-            // Indexar episodios de hospitalización por Acto Médico y DNI para detectar fallecidos/desenlace hospitalario
             const hospByActo = new Map();
             const hospByDni = new Map();
             (hospEpisodesData || []).forEach(ep => {
@@ -2896,13 +3148,14 @@
             const doctorStats = {};
 
             rawRecordsData.forEach(r => {
+                const matchReg = matchesRegionFilter(r.est);
                 const matchEst = (activeIPRESS === 'ALL') || (r.est === activeIPRESS);
                 const matchTop = (selectTopic === 'ALL') || (r.topic === selectTopic);
                 const matchMes = (mesVal === 'ALL') || (r.monthIdx === parseInt(mesVal, 10));
                 const rTurno = getRecordTurno(r);
                 const matchTurno = (turnoVal === 'ALL') || (rTurno === turnoVal);
 
-                if (!matchEst || !matchTop || !matchMes || !matchTurno) return;
+                if (!matchReg || !matchEst || !matchTop || !matchMes || !matchTurno) return;
 
                 const codes = (r.allCodes && r.allCodes.length > 0)
                     ? r.allCodes
@@ -2911,7 +3164,6 @@
                 const hasA97 = codes.some(c => c.startsWith('A97'));
                 if (!hasA97) return;
 
-                // Identificar el diagnóstico A97 más severo del acto
                 let subtipo = 'A979';
                 let diagDenguePrincipal = r.diagLabel || 'A97 - DENGUE';
                 const allDiagsArr = (r.allDiags && r.allDiags.length > 0) ? r.allDiags : [diagDenguePrincipal];
@@ -2936,7 +3188,6 @@
                     rankClinico = 4;
                 }
 
-                // Verificar fallecimiento en Emergencia o en Hospitalización vinculada
                 const resEmergUpper = String(r.resultAtencion || '').toUpperCase();
                 const hospMatch = hospByActo.get(String(r.actoMed || '').trim()) || (r.docPac ? hospByDni.get(String(r.docPac).trim()) : null);
 
@@ -3008,7 +3259,6 @@
                 return;
             }
 
-            // Ordenar: 1° Fallecidos, 2° Dengue Grave (A97.2), 3° Con Signos de Alarma (A97.1), 4° Sin Signos (A97.0)
             confirmedRows.sort((a, b) => {
                 if (a.esFallecido !== b.esFallecido) return a.esFallecido ? -1 : 1;
                 if (a.rankClinico !== b.rankClinico) return a.rankClinico - b.rankClinico;
@@ -3017,7 +3267,6 @@
 
             const wb = XLSX.utils.book_new();
 
-            // Hoja 1: Padrón Nominal Completo de Dengue (A97.x) para Auditoría Médica
             const headers = [
                 "N°", "CONDICIÓN VITAL / ALERTA AUDITORÍA", "CLASIFICACIÓN DENGUE", "ACTO MÉDICO",
                 "DNI PACIENTE", "APELLIDOS Y NOMBRES DEL PACIENTE", "EDAD", "SEXO",
@@ -3045,7 +3294,6 @@
             ];
             XLSX.utils.book_append_sheet(wb, wsAll, "Padron_Dengue_A97");
 
-            // Hoja 2: Casos Prioritarios de Auditoría (Fallecidos + Dengue Grave A97.2 + Con Signos de Alarma A97.1)
             const criticosAuditoria = confirmedRows.filter(p => p.esFallecido || p.rankClinico <= 2);
             const wsCritData = [headers];
             criticosAuditoria.forEach((p, idx) => {
@@ -3060,7 +3308,6 @@
             wsCrit['!cols'] = wsAll['!cols'];
             XLSX.utils.book_append_sheet(wb, wsCrit, "Fallecidos_y_Alarma_Grave");
 
-            // Hoja 3: Resumen por Médico Tratante
             const docList = Object.values(doctorStats).sort((a, b) => b.total - a.total);
             const wsDocData = [
                 ["N°", "MÉDICO / PROFESIONAL", "SIN ALARMA (A97.0)", "CON ALARMA (A97.1)", "DENGUE GRAVE (A97.2)", "NO ESP. (A97.9)", "TOTAL DENGUE A97", "FALLECIDOS"]
@@ -3089,13 +3336,14 @@
             const hourlyTopicMaps = Array.from({ length: 24 }, () => ({}));
 
             rawRecordsData.forEach(r => {
+                const matchReg = matchesRegionFilter(r.est);
                 const matchEst = (activeIPRESS === 'ALL') || (r.est === activeIPRESS);
                 const matchTop = (selectTopic === 'ALL') || (r.topic === selectTopic);
                 const matchMes = (mesVal === 'ALL') || (r.monthIdx === parseInt(mesVal));
                 const rTurno = getRecordTurno(r);
                 const matchTurno = (turnoVal === 'ALL') || (rTurno === turnoVal);
 
-                if (!matchEst || !matchTop || !matchMes || !matchTurno) return;
+                if (!matchReg || !matchEst || !matchTop || !matchMes || !matchTurno) return;
 
                 const rHour = getRecordHour(r);
                 if (rHour !== null && rHour >= 0 && rHour <= 23) {
@@ -3685,13 +3933,13 @@
                 badgeMes.innerText = mesVal === 'ALL' ? 'Solo Dengue · Anual' : `Solo Dengue · Mes: ${MONTHS[parseInt(mesVal, 10)]}`;
             }
 
-            // Filtrado estricto: SOLO CASOS DE DENGUE (A97.x) + IPRESS + Mes + Servicio
             const baseFiltered = hospEpisodesData.filter(ep => {
                 if (!ep.isDengue) return false;
+                const matchReg = matchesRegionFilter(ep.est);
                 const matchEst = (activeIPRESS === 'ALL') || (ep.est === activeIPRESS);
                 const matchMes = (mesVal === 'ALL') || (ep.monthsArr && ep.monthsArr.includes(parseInt(mesVal, 10)));
                 const matchServ = (selServ === 'ALL') || (ep.servicio === selServ);
-                return matchEst && matchMes && matchServ;
+                return matchReg && matchEst && matchMes && matchServ;
             });
 
             let totalPac = baseFiltered.length;
@@ -3758,7 +4006,7 @@
 
             document.getElementById('kpiHospOtros').innerText = countOtros.toLocaleString('es-PE');
             document.getElementById('kpiHospOtrosPct').innerText = pct(countOtros);
-            document.getElementById('kpiHospOtrosDetalle').innerText = `${countFallecido} fallecidos | ${countRetiro} retiro vol.`;
+            document.getElementById('kpiHospOtrosDetalle').innerText = `${countFallecido} fallecidos | 0 retiro vol.`.replace('0 retiro vol.', `${countRetiro} retiro vol.`);
 
             const promEstancia = totalPac > 0 ? (sumEstancia / totalPac).toFixed(1) : '0.0';
             document.getElementById('lblHospEstanciaProm').innerText = `${promEstancia} días`;
@@ -3902,6 +4150,7 @@
         function updateDashboard() {
             const filtered = getFilteredData();
             const activeIPRESS = getActiveIPRESS();
+            const activeRegion = getActiveRegion();
             const mesVal = document.getElementById('filterMes').value;
             const selectTopic = document.getElementById('filterTopico').value;
             const turnoVal = document.getElementById('filterTurno').value;
@@ -3932,7 +4181,7 @@
                 document.getElementById('kpiTopCentro').innerText = activeIPRESS;
                 document.getElementById('kpiTopCentroVal').innerText = `${total.toLocaleString('es-PE')} atenciones`;
             } else {
-                document.getElementById('kpiTopCentro').innerText = "H.I ALBRECHT";
+                document.getElementById('kpiTopCentro').innerText = activeRegion === 'LA_LIBERTAD' ? "RED LA LIBERTAD" : (activeRegion === 'OTROS' ? "OTRAS REDES" : "H.I ALBRECHT");
                 document.getElementById('kpiTopCentroVal').innerText = `${total.toLocaleString('es-PE')} atenciones`;
             }
 
@@ -3947,12 +4196,13 @@
                 let sumP3 = 0, countP3 = 0;
 
                 rawRecordsData.forEach(r => {
+                    const matchReg = matchesRegionFilter(r.est);
                     const matchEst = (activeIPRESS === 'ALL') || (r.est === activeIPRESS);
                     const matchTop = (selectTopic === 'ALL') || (r.topic === selectTopic);
                     const matchMes = (mesVal === 'ALL') || (r.monthIdx === parseInt(mesVal));
                     const matchTurno = (turnoVal === 'ALL') || (getRecordTurno(r) === turnoVal);
 
-                    if (matchEst && matchTop && matchMes && matchTurno) {
+                    if (matchReg && matchEst && matchTop && matchMes && matchTurno) {
                         if (r.prio === 'P2') { sumP2 += r.diffMin; countP2++; }
                         else if (r.prio === 'P3') { sumP3 += r.diffMin; countP3++; }
 
@@ -3977,6 +4227,7 @@
                 let dSumP2 = 0, dCntP2 = 0, dSumP3 = 0, dCntP3 = 0;
                 rawRecordsData.forEach(r => {
                     if (classifyDengueCode(r.diagLabel) !== 'A97') return;
+                    if (!matchesRegionFilter(r.est)) return;
                     if (activeIPRESS !== 'ALL' && r.est !== activeIPRESS) return;
                     if (selectTopic !== 'ALL' && r.topic !== selectTopic) return;
                     if (mesVal !== 'ALL' && r.monthIdx !== parseInt(mesVal, 10)) return;
@@ -4028,6 +4279,7 @@
             renderHospitalizacion();
             renderDengueEvalTable();
             renderOfficialIpressMatrix();
+            updatePrintMetadataBanner();
             if (activeSystemMode === 'DENGUE' && !dengueMapInstance) {
                 setTimeout(() => initOrRefreshDengueMap(), 120);
             } else {
@@ -4615,6 +4867,7 @@
             const selTur = document.getElementById('filterTurno').value;
             let p1 = 0, p2 = 0, p3 = 0, p4 = 0, p5 = 0;
             rawRecordsData.forEach(r => {
+                if (!matchesRegionFilter(r.est)) return;
                 if (actIPRESS !== 'ALL' && r.est !== actIPRESS) return;
                 if (selTop !== 'ALL' && r.topic !== selTop) return;
                 if (selMes !== 'ALL' && r.monthIdx !== parseInt(selMes)) return;
@@ -4676,12 +4929,13 @@
         }
 
         function resetFilters() {
-            document.getElementById('searchEstablecimiento').value = '';
-            document.getElementById('filterEstablecimiento').value = 'ALL';
-            const repSelReset = document.getElementById('reportIpressSelect');
-            const repSearchReset = document.getElementById('reportIpressSearch');
-            if (repSelReset) repSelReset.value = 'ALL';
-            if (repSearchReset) repSearchReset.value = '';
+            const topReg = document.getElementById('filterRegion');
+            const repReg = document.getElementById('reportRegionSelect');
+            if (topReg) topReg.value = 'ALL';
+            if (repReg) repReg.value = 'ALL';
+
+            rebuildEstablecimientoSelects('ALL');
+
             document.getElementById('filterTopico').value = 'ALL';
             document.getElementById('filterMes').value = String(new Date().getMonth());
             document.getElementById('filterTurno').value = 'ALL';
@@ -4694,6 +4948,10 @@
             if (hEst) hEst.value = 'ALL';
             const hPacSearch = document.getElementById('hospPatientSearch');
             if (hPacSearch) hPacSearch.value = '';
+
+            // Si el usuario tiene una IPRESS asignada por defecto (Directoras), restaurar su centro
+            applyUserDefaultIpressIfAny();
+
             updateDashboard();
         }
 
@@ -4705,7 +4963,6 @@
             let dateStr = String(valDate).trim();
             let timeStr = valTime ? String(valTime).trim() : '';
 
-            // Normalize Spanish a.m./p.m. into 24h HH:MM:SS if present
             if (timeStr) {
                 const isPM = /p\.?\s*m\.?/i.test(timeStr);
                 const isAM = /a\.?\s*m\.?/i.test(timeStr);
@@ -4828,7 +5085,6 @@
             let idxRegAdm = headerRow.findIndex(h => h === 'FECHOREGADM');
             let idxResult = headerRow.findIndex(h => h === 'RESULT_ATENCION');
 
-            // Campos nominales del paciente (para auditoría Excel)
             let idxDocPac = headerRow.findIndex(h => h === 'DOC_PAC' || h === 'DNI' || h === 'NUM_DOC' || h === 'DOCUMENTO');
             let idxPaciente = headerRow.findIndex(h => h === 'PACIENTE' || h === 'NOM_PACIENTE' || h === 'APELLIDOS_NOMBRES');
             let idxAnnos = headerRow.findIndex(h => h === 'ANNOS' || h === 'EDAD');
@@ -4845,8 +5101,8 @@
                 const c = up.split('-')[0].trim().replace('.', '');
                 if (c === 'A972' || up.includes('DENGUE GRAVE')) return 6;
                 if (c === 'A971' || up.includes('CON SIGNOS DE ALARMA')) return 5;
-                if (c.startsWith('A97')) return 4; // A97.0 / A97.9
-                if (c.startsWith('R50')) return 3; // Fiebre prevalece sobre inespecíficos
+                if (c.startsWith('A97')) return 4;
+                if (c.startsWith('R50')) return 3;
                 if (c.startsWith('R53') || c.startsWith('R51') || c.startsWith('R104')) return 2;
                 if (c && c !== 'NO REGISTRADO') return 1;
                 return 0;
@@ -5076,6 +5332,7 @@
 
             rawRecordsData.forEach(r => {
                 if (classifyDengueCode(r.diagLabel) !== 'A97') return;
+                if (!matchesRegionFilter(r.est)) return;
                 const matchEst = (activeIPRESS === 'ALL') || (r.est === activeIPRESS);
                 const matchTop = (selectTopic === 'ALL') || (r.topic === selectTopic);
                 const matchMes = (mesVal === 'ALL') || (r.monthIdx === parseInt(mesVal));
@@ -5151,25 +5408,26 @@
         }
 
         function formatYmdToSpanishTitle(ymd, isLastDayCut = false) {
-            if (!ymd || !ymd.includes('-')) return 'ATENCIONES CONSOLIDADAS (ENERO - DICIEMBRE)';
+            if (!ymd || !ymd.includes('-')) return 'ATENCIONES DE DENGUE CONSOLIDADAS (ENERO - DICIEMBRE)';
             const [y, m, d] = ymd.split('-');
-            const monthNamesFull = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SETIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
-            const mName = monthNamesFull[parseInt(m, 10) - 1] || '';
+            const mName = MONTHS_FULL[parseInt(m, 10) - 1] || '';
             const dayNum = parseInt(d, 10);
-            return `ATENCIONES DEL ${dayNum} DE ${mName}${isLastDayCut ? ' (CORTE ACTUAL)' : ''}`;
+            return `ATENCIONES DE DENGUE DEL ${dayNum} DE ${mName}${isLastDayCut ? ' (CORTE ACTUAL)' : ''}`;
         }
 
+        // Matriz oficial por IPRESS: SOLO DENGUE SIN ALARMA (A97.0) Y CON ALARMA/GRAVE (A97.1 / A97.2) - OMITIENDO FEBRILES R50.9
         function buildMatrixForFilter(activeIPRESS, targetYmd, mesVal) {
             const rowsData = {
-                EMERG_TOPICO: { a970: 0, a971: 0, r509: 0 },
-                EMERG_OBSERVA: { a970: 0, a971: 0, r509: 0 },
-                HOSP_PEDIATRIA: { a970: 0, a971: 0, r509: 0 },
-                HOSP_MEDICINA: { a970: 0, a971: 0, r509: 0 },
-                HOSP_GINECO: { a970: 0, a971: 0, r509: 0 },
-                HOSP_CIRUGIA: { a970: 0, a971: 0, r509: 0 }
+                EMERG_TOPICO: { a970: 0, a971: 0 },
+                EMERG_OBSERVA: { a970: 0, a971: 0 },
+                HOSP_PEDIATRIA: { a970: 0, a971: 0 },
+                HOSP_MEDICINA: { a970: 0, a971: 0 },
+                HOSP_GINECO: { a970: 0, a971: 0 },
+                HOSP_CIRUGIA: { a970: 0, a971: 0 }
             };
 
             rawRecordsData.forEach(r => {
+                if (!matchesRegionFilter(r.est)) return;
                 if (activeIPRESS !== 'ALL' && r.est !== activeIPRESS) return;
                 if (targetYmd) {
                     if (r.dateYMD !== targetYmd) return;
@@ -5177,23 +5435,21 @@
                     return;
                 }
 
+                // Solo considerar casos codificados con Dengue (A97.x) - omitir R50.9
                 const cat = classifyDengueCode(r.diagLabel);
-                if (cat !== 'A97' && cat !== 'R509') return;
+                if (cat !== 'A97') return;
 
                 const isObs = r.esObservacion || String(r.topic || '').toUpperCase().includes('OBSERVA');
                 const bucket = isObs ? rowsData.EMERG_OBSERVA : rowsData.EMERG_TOPICO;
 
-                if (cat === 'R509') {
-                    bucket.r509++;
-                } else {
-                    const sub = classifyDengueSubtype(r.diagLabel);
-                    if (sub === 'A971' || sub === 'A972') bucket.a971++;
-                    else bucket.a970++;
-                }
+                const sub = classifyDengueSubtype(r.diagLabel);
+                if (sub === 'A971' || sub === 'A972') bucket.a971++;
+                else bucket.a970++;
             });
 
             hospEpisodesData.forEach(ep => {
                 if (!ep.isDengue) return;
+                if (!matchesRegionFilter(ep.est)) return;
                 if (activeIPRESS !== 'ALL' && ep.est !== activeIPRESS) return;
 
                 if (targetYmd) {
@@ -5220,8 +5476,7 @@
 
             const calcRow = (b) => {
                 const totDengue = b.a970 + b.a971;
-                const totDx = totDengue + b.r509;
-                return { ...b, totDengue, totDx };
+                return { ...b, totDengue };
             };
 
             const rTop = calcRow(rowsData.EMERG_TOPICO);
@@ -5235,9 +5490,7 @@
             const grand = {
                 a970: allBuckets.reduce((s, x) => s + x.a970, 0),
                 a971: allBuckets.reduce((s, x) => s + x.a971, 0),
-                totDengue: allBuckets.reduce((s, x) => s + x.totDengue, 0),
-                r509: allBuckets.reduce((s, x) => s + x.r509, 0),
-                totDx: allBuckets.reduce((s, x) => s + x.totDx, 0)
+                totDengue: allBuckets.reduce((s, x) => s + x.totDengue, 0)
             };
 
             return { rTop, rObs, rPed, rMed, rGin, rCir, grand };
@@ -5248,16 +5501,16 @@
             const fmtVal = (v, hideZero = false) => (hideZero && v === 0) ? '' : v.toLocaleString('es-PE');
 
             return `
-                <div class="max-w-4xl mx-auto bg-white border-2 border-slate-800 shadow-sm overflow-hidden">
+                <div class="max-w-3xl mx-auto bg-white border-2 border-slate-800 shadow-sm overflow-hidden">
                     <div class="px-4 py-2.5 bg-white border-b-2 border-slate-800 flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <h4 class="text-sm sm:text-base font-extrabold text-slate-900 uppercase tracking-tight">${ipressTitle}</h4>
                             <p class="text-xs sm:text-sm font-bold text-slate-800 uppercase mt-0.5">${subtitle}</p>
                         </div>
                         <div class="flex items-center gap-2 text-[11px] font-bold">
-                            <span class="px-2 py-0.5 bg-amber-100 text-amber-900 border border-amber-300 rounded">Dengue: ${grand.totDengue}</span>
-                            <span class="px-2 py-0.5 bg-rose-100 text-rose-900 border border-rose-300 rounded">Fiebre: ${grand.r509}</span>
-                            <span class="px-2 py-0.5 bg-slate-800 text-white rounded">Total Dx: ${grand.totDx}</span>
+                            <span class="px-2 py-0.5 bg-emerald-100 text-emerald-900 border border-emerald-300 rounded">Sin Alarma: ${grand.a970}</span>
+                            <span class="px-2 py-0.5 bg-rose-100 text-rose-900 border border-rose-300 rounded">Con Alarma: ${grand.a971}</span>
+                            <span class="px-2 py-0.5 bg-slate-800 text-white rounded">Total Dengue: ${grand.totDengue}</span>
                         </div>
                     </div>
                     <div class="overflow-x-auto">
@@ -5267,9 +5520,7 @@
                                     <th colspan="2" class="py-2 px-3 border-r border-slate-500">SERVICIO</th>
                                     <th class="py-2 px-3 border-r border-slate-500">DENGUE<br><span class="text-[11px]">SIN ALARMA<br>A97.0</span></th>
                                     <th class="py-2 px-3 border-r border-slate-500">DENGUE<br><span class="text-[11px]">CON ALARMA<br>A97.1</span></th>
-                                    <th class="py-2 px-3 border-r border-slate-500 bg-slate-300/70">TOTAL<br>DENGUE</th>
-                                    <th class="py-2 px-3 border-r border-slate-500">FIEBRE<br><span class="text-[11px]">(R50.9)</span></th>
-                                    <th class="py-2 px-3 bg-slate-300/70">TOTAL DX<br>DENGUE+FIEBRE</th>
+                                    <th class="py-2 px-3 bg-slate-300/70">TOTAL<br>DENGUE</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-400 text-slate-900 font-medium">
@@ -5278,58 +5529,44 @@
                                     <td class="py-2 px-3 font-bold text-slate-800 border-r border-slate-500">TÓPICO</td>
                                     <td class="py-2 px-3 text-center border-r border-slate-400 font-semibold">${fmtVal(rTop.a970)}</td>
                                     <td class="py-2 px-3 text-center border-r border-slate-400 font-semibold">${fmtVal(rTop.a971)}</td>
-                                    <td class="py-2 px-3 text-center border-r border-slate-400 font-bold bg-slate-100/70">${fmtVal(rTop.totDengue)}</td>
-                                    <td class="py-2 px-3 text-center border-r border-slate-400 font-semibold">${fmtVal(rTop.r509)}</td>
-                                    <td class="py-2 px-3 text-center font-extrabold bg-slate-100/70">${fmtVal(rTop.totDx)}</td>
+                                    <td class="py-2 px-3 text-center font-extrabold bg-slate-100/70">${fmtVal(rTop.totDengue)}</td>
                                 </tr>
                                 <tr class="hover:bg-slate-50 border-b-2 border-slate-700">
                                     <td class="py-2 px-3 font-bold text-slate-800 border-r border-slate-500">S. OBSERVA.</td>
                                     <td class="py-2 px-3 text-center border-r border-slate-400 font-semibold">${fmtVal(rObs.a970, true)}</td>
                                     <td class="py-2 px-3 text-center border-r border-slate-400 font-semibold">${fmtVal(rObs.a971)}</td>
-                                    <td class="py-2 px-3 text-center border-r border-slate-400 font-bold bg-slate-100/70">${fmtVal(rObs.totDengue)}</td>
-                                    <td class="py-2 px-3 text-center border-r border-slate-400 font-semibold">${fmtVal(rObs.r509)}</td>
-                                    <td class="py-2 px-3 text-center font-extrabold bg-slate-100/70">${fmtVal(rObs.totDx)}</td>
+                                    <td class="py-2 px-3 text-center font-extrabold bg-slate-100/70">${fmtVal(rObs.totDengue)}</td>
                                 </tr>
                                 <tr class="hover:bg-slate-50">
                                     <td rowspan="4" class="py-2 px-3 font-extrabold text-slate-900 text-center bg-slate-100/70 border-r border-slate-500 align-middle">HOSPITALIZACIÓN</td>
                                     <td class="py-2 px-3 font-bold text-slate-800 border-r border-slate-500">PEDIATRIA</td>
                                     <td class="py-2 px-3 text-center border-r border-slate-400 font-semibold">${fmtVal(rPed.a970, true)}</td>
                                     <td class="py-2 px-3 text-center border-r border-slate-400 font-semibold">${fmtVal(rPed.a971, true)}</td>
-                                    <td class="py-2 px-3 text-center border-r border-slate-400 font-bold bg-slate-100/70">${fmtVal(rPed.totDengue)}</td>
-                                    <td class="py-2 px-3 text-center border-r border-slate-400 font-semibold">${fmtVal(rPed.r509)}</td>
-                                    <td class="py-2 px-3 text-center font-extrabold bg-slate-100/70">${fmtVal(rPed.totDx)}</td>
+                                    <td class="py-2 px-3 text-center font-extrabold bg-slate-100/70">${fmtVal(rPed.totDengue)}</td>
                                 </tr>
                                 <tr class="hover:bg-slate-50">
                                     <td class="py-2 px-3 font-bold text-slate-800 border-r border-slate-500">MEDICINA</td>
                                     <td class="py-2 px-3 text-center border-r border-slate-400 font-semibold">${fmtVal(rMed.a970, true)}</td>
                                     <td class="py-2 px-3 text-center border-r border-slate-400 font-semibold">${fmtVal(rMed.a971, true)}</td>
-                                    <td class="py-2 px-3 text-center border-r border-slate-400 font-bold bg-slate-100/70">${fmtVal(rMed.totDengue)}</td>
-                                    <td class="py-2 px-3 text-center border-r border-slate-400 font-semibold">${fmtVal(rMed.r509)}</td>
-                                    <td class="py-2 px-3 text-center font-extrabold bg-slate-100/70">${fmtVal(rMed.totDx)}</td>
+                                    <td class="py-2 px-3 text-center font-extrabold bg-slate-100/70">${fmtVal(rMed.totDengue)}</td>
                                 </tr>
                                 <tr class="hover:bg-slate-50">
                                     <td class="py-2 px-3 font-bold text-slate-800 border-r border-slate-500">GINECO</td>
                                     <td class="py-2 px-3 text-center border-r border-slate-400 font-semibold">${fmtVal(rGin.a970, true)}</td>
                                     <td class="py-2 px-3 text-center border-r border-slate-400 font-semibold">${fmtVal(rGin.a971, true)}</td>
-                                    <td class="py-2 px-3 text-center border-r border-slate-400 font-bold bg-slate-100/70">${fmtVal(rGin.totDengue)}</td>
-                                    <td class="py-2 px-3 text-center border-r border-slate-400 font-semibold">${fmtVal(rGin.r509)}</td>
-                                    <td class="py-2 px-3 text-center font-extrabold bg-slate-100/70">${fmtVal(rGin.totDx)}</td>
+                                    <td class="py-2 px-3 text-center font-extrabold bg-slate-100/70">${fmtVal(rGin.totDengue)}</td>
                                 </tr>
                                 <tr class="hover:bg-slate-50 border-b-2 border-slate-800">
                                     <td class="py-2 px-3 font-bold text-slate-800 border-r border-slate-500">CIRUGÍA</td>
                                     <td class="py-2 px-3 text-center border-r border-slate-400 font-semibold">${fmtVal(rCir.a970, true)}</td>
                                     <td class="py-2 px-3 text-center border-r border-slate-400 font-semibold">${fmtVal(rCir.a971, true)}</td>
-                                    <td class="py-2 px-3 text-center border-r border-slate-400 font-bold bg-slate-100/70">${fmtVal(rCir.totDengue)}</td>
-                                    <td class="py-2 px-3 text-center border-r border-slate-400 font-semibold">${fmtVal(rCir.r509)}</td>
-                                    <td class="py-2 px-3 text-center font-extrabold bg-slate-100/70">${fmtVal(rCir.totDx)}</td>
+                                    <td class="py-2 px-3 text-center font-extrabold bg-slate-100/70">${fmtVal(rCir.totDengue)}</td>
                                 </tr>
                                 <tr class="bg-slate-200 font-extrabold text-slate-950 border-t-2 border-slate-800">
                                     <td colspan="2" class="py-2.5 px-3 text-center border-r border-slate-500 uppercase">TOTAL</td>
                                     <td class="py-2.5 px-3 text-center border-r border-slate-500 text-sm">${grand.a970.toLocaleString('es-PE')}</td>
                                     <td class="py-2.5 px-3 text-center border-r border-slate-500 text-sm text-rose-800">${grand.a971.toLocaleString('es-PE')}</td>
-                                    <td class="py-2.5 px-3 text-center border-r border-slate-500 text-sm bg-slate-300/80">${grand.totDengue.toLocaleString('es-PE')}</td>
-                                    <td class="py-2.5 px-3 text-center border-r border-slate-500 text-sm">${grand.r509.toLocaleString('es-PE')}</td>
-                                    <td class="py-2.5 px-3 text-center text-sm bg-slate-300/80">${grand.totDx.toLocaleString('es-PE')}</td>
+                                    <td class="py-2.5 px-3 text-center text-sm bg-slate-300/80">${grand.totDengue.toLocaleString('es-PE')}</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -5345,31 +5582,45 @@
             if (!container) return;
 
             const activeIPRESS = getActiveIPRESS();
+            const activeRegion = getActiveRegion();
             const mesVal = document.getElementById('filterMes').value;
             const viewMode = document.getElementById('reportViewMode').value;
             const exactDate = document.getElementById('reportExactDate').value;
 
-            const ipressTitle = activeIPRESS === 'ALL' ? 'TODAS LAS IPRESS ADSCRITAS (CONSOLIDADO RED)' : activeIPRESS;
+            const ipressTitle = activeIPRESS === 'ALL'
+                ? (activeRegion === 'LA_LIBERTAD' ? 'TODAS LAS IPRESS - RED LA LIBERTAD' : (activeRegion === 'OTROS' ? 'IPRESS DE OTRAS REDES' : 'TODAS LAS IPRESS ADSCRITAS (CONSOLIDADO RED)'))
+                : activeIPRESS;
             if (bannerEl) bannerEl.innerText = `IPRESS: ${ipressTitle}`;
 
+            // Solo considerar fechas con atenciones de Dengue (A97.x) o febriles si se desea navegar días del mes, priorizando fechas con Dengue
             const availableDatesSet = new Set();
             rawRecordsData.forEach(r => {
+                if (!matchesRegionFilter(r.est)) return;
                 if (activeIPRESS !== 'ALL' && r.est !== activeIPRESS) return;
                 if (mesVal !== 'ALL' && r.monthIdx !== parseInt(mesVal, 10)) return;
                 const cat = classifyDengueCode(r.diagLabel);
-                if ((cat === 'A97' || cat === 'R509') && r.dateYMD) {
+                if (cat === 'A97' && r.dateYMD) {
                     availableDatesSet.add(r.dateYMD);
                 }
             });
+
+            // Si no hubo fechas con A97 en filtro diario, tomar las últimas fechas activas del periodo para mostrar matriz en 0
+            if (availableDatesSet.size === 0) {
+                rawRecordsData.forEach(r => {
+                    if (!matchesRegionFilter(r.est)) return;
+                    if (activeIPRESS !== 'ALL' && r.est !== activeIPRESS) return;
+                    if (mesVal !== 'ALL' && r.monthIdx !== parseInt(mesVal, 10)) return;
+                    if (r.dateYMD) availableDatesSet.add(r.dateYMD);
+                });
+            }
 
             const sortedDates = Array.from(availableDatesSet).sort();
             const blocksToRender = [];
 
             if (viewMode === 'CONSOLIDATED') {
-                const monthNamesFull = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SETIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
                 const sub = mesVal !== 'ALL'
-                    ? `ATENCIONES CONSOLIDADAS DEL MES DE ${monthNamesFull[parseInt(mesVal, 10)]}`
-                    : 'ATENCIONES CONSOLIDADAS DEL AÑO (ENERO - DICIEMBRE)';
+                    ? `ATENCIONES DE DENGUE CONSOLIDADAS DEL MES DE ${MONTHS_FULL[parseInt(mesVal, 10)]}`
+                    : 'ATENCIONES DE DENGUE CONSOLIDADAS DEL AÑO (ENERO - DICIEMBRE)';
                 blocksToRender.push({ ymd: null, subtitle: sub, matrix: buildMatrixForFilter(activeIPRESS, null, mesVal) });
             } else if (viewMode === 'SINGLE_DATE') {
                 const target = exactDate || (sortedDates.length > 0 ? sortedDates[sortedDates.length - 1] : '');
@@ -5396,7 +5647,7 @@
             }
 
             if (blocksToRender.length === 0) {
-                container.innerHTML = `<div class="text-center py-8 text-slate-400 text-xs">No hay registros diarios de Dengue o Fiebre (R50.9) para la IPRESS y periodo seleccionados.</div>`;
+                container.innerHTML = `<div class="text-center py-8 text-slate-400 text-xs">No hay registros diarios de Dengue (A97.0 / A97.1) para la IPRESS y periodo seleccionados.</div>`;
                 if (pillsBox) pillsBox.innerHTML = '';
                 lastOfficialMatrixExport = null;
                 return;
@@ -5406,7 +5657,7 @@
                 pillsBox.innerHTML = blocksToRender.map(b => {
                     const labelShort = b.ymd ? `${b.ymd.split('-')[2]}/${b.ymd.split('-')[1]}` : 'Total';
                     return `<span class="px-2.5 py-1 rounded-full bg-white border border-slate-300 text-slate-800 font-semibold shadow-2xs">
-                        📅 <strong>${labelShort}:</strong> <span class="text-amber-700">${b.matrix.grand.totDengue} A97</span> + <span class="text-rose-700">${b.matrix.grand.r509} R50.9</span> = <strong>${b.matrix.grand.totDx}</strong>
+                        📅 <strong>${labelShort}:</strong> <span class="text-emerald-700">${b.matrix.grand.a970} Sin Alarma</span> + <span class="text-rose-700">${b.matrix.grand.a971} Con Alarma</span> = <strong>${b.matrix.grand.totDengue} Dengue</strong>
                     </span>`;
                 }).join('');
             }
@@ -5423,7 +5674,7 @@
 
         function exportOfficialMatrixToExcel() {
             if (!lastOfficialMatrixExport || !lastOfficialMatrixExport.blocks || lastOfficialMatrixExport.blocks.length === 0) {
-                alert("No hay datos diarios para exportar.");
+                alert("No hay datos diarios de Dengue para exportar.");
                 return;
             }
             const wb = XLSX.utils.book_new();
@@ -5442,6 +5693,10 @@
             };
             const styleSubTitle = {
                 font: { name: "Calibri", sz: 11, bold: true, color: { rgb: "000000" } },
+                alignment: { vertical: "center", horizontal: "left" }
+            };
+            const styleNote = {
+                font: { name: "Calibri", sz: 9, italic: true, color: { rgb: "334155" } },
                 alignment: { vertical: "center", horizontal: "left" }
             };
             const styleTh = {
@@ -5496,24 +5751,28 @@
             };
 
             const fmtCellVal = (v, hideZero = false) => (hideZero && v === 0) ? "" : v;
+            const nowStr = new Date().toLocaleString('es-PE');
 
             let r = 0;
-            // Título Principal (IPRESS)
+            // Título Principal (IPRESS) — 5 columnas (A:E)
             setCell(r, 0, lastOfficialMatrixExport.ipress, styleTitle);
-            merges.push({ s: { r, c: 0 }, e: { r, c: 6 } });
+            merges.push({ s: { r, c: 0 }, e: { r, c: 4 } });
             rowHeights[r] = { hpt: 22 };
-            r += 2; // Fila en blanco debajo del nombre de la IPRESS
+            r++;
+
+            setCell(r, 0, `Casos de Dengue (Con y Sin Alarma) atendidos en Hospital I Albrecht · Adscritos a ${lastOfficialMatrixExport.ipress} | Emitido: ${nowStr}`, styleNote);
+            merges.push({ s: { r, c: 0 }, e: { r, c: 4 } });
+            rowHeights[r] = { hpt: 18 };
+            r += 2;
 
             lastOfficialMatrixExport.blocks.forEach(b => {
                 const m = b.matrix;
 
-                // Subtítulo de fecha (Ej: ATENCIONES DEL 12 DE DICIEMBRE)
                 setCell(r, 0, b.subtitle, styleSubTitle);
-                merges.push({ s: { r, c: 0 }, e: { r, c: 6 } });
+                merges.push({ s: { r, c: 0 }, e: { r, c: 4 } });
                 rowHeights[r] = { hpt: 20 };
                 r++;
 
-                // Fila de encabezados oficial con SERVICIO combinado en A:B
                 setCell(r, 0, "SERVICIO", styleTh);
                 setCell(r, 1, "", styleTh);
                 merges.push({ s: { r, c: 0 }, e: { r, c: 1 } });
@@ -5521,20 +5780,15 @@
                 setCell(r, 2, "DENGUE\nSIN ALARMA\nA97.0", styleTh);
                 setCell(r, 3, "DENGUE\nCON ALARMA\nA97.1", styleTh);
                 setCell(r, 4, "TOTAL\nDENGUE", styleTh);
-                setCell(r, 5, "FIEBRE\n(R50.9)", styleTh);
-                setCell(r, 6, "TOTAL DX\nDENGUE+FIEBRE", styleTh);
                 rowHeights[r] = { hpt: 42 };
                 r++;
 
-                // Bloque EMERGENCIA (2 filas combinadas en columna A)
                 const rEmergStart = r;
                 setCell(r, 0, "EMERGENCIA", styleArea);
                 setCell(r, 1, "TÓPICO", styleServ);
                 setCell(r, 2, m.rTop.a970, styleNum);
                 setCell(r, 3, m.rTop.a971, styleNum);
                 setCell(r, 4, m.rTop.totDengue, styleNumBold);
-                setCell(r, 5, m.rTop.r509, styleNum);
-                setCell(r, 6, m.rTop.totDx, styleNumBold);
                 rowHeights[r] = { hpt: 20 };
                 r++;
 
@@ -5543,13 +5797,10 @@
                 setCell(r, 2, fmtCellVal(m.rObs.a970, true), styleNum);
                 setCell(r, 3, m.rObs.a971, styleNum);
                 setCell(r, 4, m.rObs.totDengue, styleNumBold);
-                setCell(r, 5, m.rObs.r509, styleNum);
-                setCell(r, 6, m.rObs.totDx, styleNumBold);
                 rowHeights[r] = { hpt: 20 };
                 merges.push({ s: { r: rEmergStart, c: 0 }, e: { r, c: 0 } });
                 r++;
 
-                // Bloque HOSPITALIZACIÓN (4 filas combinadas en columna A)
                 const rHospStart = r;
                 const hospRows = [
                     { name: "PEDIATRIA", data: m.rPed },
@@ -5564,14 +5815,11 @@
                     setCell(r, 2, fmtCellVal(hr.data.a970, true), styleNum);
                     setCell(r, 3, fmtCellVal(hr.data.a971, true), styleNum);
                     setCell(r, 4, hr.data.totDengue, styleNumBold);
-                    setCell(r, 5, hr.data.r509, styleNum);
-                    setCell(r, 6, hr.data.totDx, styleNumBold);
                     rowHeights[r] = { hpt: 20 };
                     r++;
                 });
                 merges.push({ s: { r: rHospStart, c: 0 }, e: { r: r - 1, c: 0 } });
 
-                // Fila TOTAL (combinada en A:B)
                 setCell(r, 0, "TOTAL", styleTotalLabel);
                 setCell(r, 1, "", styleTotalLabel);
                 merges.push({ s: { r, c: 0 }, e: { r, c: 1 } });
@@ -5579,29 +5827,25 @@
                 setCell(r, 2, m.grand.a970, styleTotalNum);
                 setCell(r, 3, m.grand.a971, styleTotalNum);
                 setCell(r, 4, m.grand.totDengue, styleTotalNum);
-                setCell(r, 5, m.grand.r509, styleTotalNum);
-                setCell(r, 6, m.grand.totDx, styleTotalNum);
                 rowHeights[r] = { hpt: 22 };
-                r += 2; // Fila de separación entre cada día
+                r += 2;
             });
 
-            ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(0, r - 1), c: 6 } });
+            ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(0, r - 1), c: 4 } });
             ws['!merges'] = merges;
             ws['!rows'] = rowHeights;
             ws['!cols'] = [
                 { wch: 19 },
                 { wch: 15 },
-                { wch: 16 },
-                { wch: 16 },
-                { wch: 15 },
-                { wch: 15 },
-                { wch: 18 }
+                { wch: 18 },
+                { wch: 18 },
+                { wch: 16 }
             ];
 
             XLSX.utils.book_append_sheet(wb, ws, "Cuadro_Oficial_IPRESS");
 
             // =========================================================================
-            // PESTAÑA 2: PADRÓN NOMINAL DE PACIENTES PARA REMITIR A DIRECTORES DE IPRESS
+            // PESTAÑA 2: PADRÓN NOMINAL DE PACIENTES SOLO DENGUE (CON Y SIN ALARMA)
             // =========================================================================
             const activeIPRESS = getActiveIPRESS();
             const mesVal = document.getElementById('filterMes').value;
@@ -5611,7 +5855,6 @@
                     .filter(Boolean)
             );
 
-            // Mapa auxiliar de teléfono/dirección por DNI desde cualquier registro disponible
             const contactByDni = new Map();
             rawRecordsData.forEach(r => {
                 if (!r.docPac) return;
@@ -5629,10 +5872,10 @@
             });
 
             const patientList = [];
-            const seenActs = new Set();
 
-            // 1. Casos en Emergencia (Tópico y S. Observación)
+            // 1. Solo Casos de Dengue (A97.x) en Emergencia (Tópico y S. Observación) - omitiendo febriles R50.9
             rawRecordsData.forEach(r => {
+                if (!matchesRegionFilter(r.est)) return;
                 if (activeIPRESS !== 'ALL' && r.est !== activeIPRESS) return;
                 if (targetYmdsSet.size > 0) {
                     if (!r.dateYMD || !targetYmdsSet.has(r.dateYMD)) return;
@@ -5641,24 +5884,19 @@
                 }
 
                 const cat = classifyDengueCode(r.diagLabel);
-                if (cat !== 'A97' && cat !== 'R509') return;
+                if (cat !== 'A97') return;
 
-                let clasif = 'FIEBRE NO ESPECIFICADA (R50.9)';
-                let rankPrio = 3;
-                if (cat === 'A97') {
-                    const sub = classifyDengueSubtype(r.diagLabel);
-                    if (sub === 'A972') { clasif = 'DENGUE GRAVE (A97.2)'; rankPrio = 1; }
-                    else if (sub === 'A971') { clasif = 'DENGUE CON SIGNOS DE ALARMA (A97.1)'; rankPrio = 1; }
-                    else { clasif = 'DENGUE SIN SIGNOS DE ALARMA (A97.0)'; rankPrio = 2; }
-                }
+                const sub = classifyDengueSubtype(r.diagLabel);
+                let clasif = 'DENGUE SIN SIGNOS DE ALARMA (A97.0)';
+                let rankPrio = 2;
+                if (sub === 'A972') { clasif = 'DENGUE GRAVE (A97.2)'; rankPrio = 1; }
+                else if (sub === 'A971') { clasif = 'DENGUE CON SIGNOS DE ALARMA (A97.1)'; rankPrio = 1; }
 
                 const isObs = r.esObservacion || String(r.topic || '').toUpperCase().includes('OBSERVA');
                 const areaServ = isObs ? `EMERGENCIA - S. OBSERVA. (${r.topic})` : `EMERGENCIA - TÓPICO (${r.topic})`;
                 const contact = r.docPac ? (contactByDni.get(r.docPac) || {}) : {};
                 const dirFinal = r.direccion || contact.dir || 'NO REGISTRADO EN SISTEMA';
                 const telFinal = r.telefono || contact.tel || 'NO REGISTRADO';
-
-                if (r.actoMed) seenActs.add(String(r.actoMed).trim());
 
                 patientList.push({
                     rankPrio,
@@ -5681,9 +5919,10 @@
                 });
             });
 
-            // 2. Casos Hospitalizados con Dengue
+            // 2. Casos Hospitalizados con Dengue (A97.x)
             hospEpisodesData.forEach(ep => {
                 if (!ep.isDengue) return;
+                if (!matchesRegionFilter(ep.est)) return;
                 if (activeIPRESS !== 'ALL' && ep.est !== activeIPRESS) return;
 
                 if (targetYmdsSet.size > 0) {
@@ -5734,7 +5973,6 @@
                 });
             });
 
-            // Ordenar: 1° Dengue con alarma/grave, 2° Dengue sin alarma, 3° Fiebre R50.9, y por IPRESS/fecha
             patientList.sort((a, b) => {
                 if (a.rankPrio !== b.rankPrio) return a.rankPrio - b.rankPrio;
                 if (a.ipress !== b.ipress) return a.ipress.localeCompare(b.ipress);
@@ -5777,11 +6015,11 @@
                 };
             };
 
-            setPacCell(0, 0, `PADRÓN NOMINAL DE PACIENTES ATENDIDOS EN H.I. ALBRECHT POR DENGUE / FEBRILES — ${lastOfficialMatrixExport.ipress}`, styleTitle);
+            setPacCell(0, 0, `PADRÓN NOMINAL DE PACIENTES CON DENGUE (CON Y SIN ALARMA) ATENDIDOS EN H.I. ALBRECHT — ${lastOfficialMatrixExport.ipress}`, styleTitle);
             pacMerges.push({ s: { r: 0, c: 0 }, e: { r: 0, c: 14 } });
             pacRowHeights[0] = { hpt: 22 };
 
-            setPacCell(1, 0, "Documento para comunicación directa a Directores de IPRESS de Adscripción (Seguimiento domiciliario, telefónico y control vectorial)", styleSubTitle);
+            setPacCell(1, 0, `Documento exclusivo de Dengue (A97.0 / A97.1 / A97.2) para Directores de IPRESS de Adscripción | Emitido: ${nowStr}`, styleSubTitle);
             pacMerges.push({ s: { r: 1, c: 0 }, e: { r: 1, c: 14 } });
             pacRowHeights[1] = { hpt: 18 };
 
@@ -5789,7 +6027,7 @@
                 "N°", "IPRESS ADSCRIPCIÓN", "ÁREA / SERVICIO ATENCIÓN", "ACTO MÉDICO",
                 "DNI PACIENTE", "APELLIDOS Y NOMBRES DEL PACIENTE", "EDAD", "SEXO",
                 "DIRECCIÓN DOMICILIARIA", "TELÉFONO / CELULAR", "FECHA ATENCIÓN", "HORA",
-                "CLASIFICACIÓN EPIDEMIOLÓGICA", "DIAGNÓSTICO CIE-10 COMPLETO", "DESTINO / ESTADO ATENCIÓN"
+                "CLASIFICACIÓN DENGUE", "DIAGNÓSTICO CIE-10 COMPLETO", "DESTINO / ESTADO ATENCIÓN"
             ];
 
             pacHeaders.forEach((hText, cIdx) => {
@@ -5799,7 +6037,7 @@
 
             let pr = 4;
             if (patientList.length === 0) {
-                setPacCell(pr, 0, "No se encontraron pacientes registrados para los filtros seleccionados.", stylePacCell);
+                setPacCell(pr, 0, "No se encontraron pacientes diagnosticados con Dengue (A97.x) para los filtros seleccionados.", stylePacCell);
                 pacMerges.push({ s: { r: pr, c: 0 }, e: { r: pr, c: 14 } });
                 pr++;
             } else {
@@ -5829,25 +6067,25 @@
             wsPac['!merges'] = pacMerges;
             wsPac['!rows'] = pacRowHeights;
             wsPac['!cols'] = [
-                { wch: 6 },  // N°
-                { wch: 24 }, // IPRESS Adscripción
-                { wch: 30 }, // Área / Servicio
-                { wch: 13 }, // Acto Médico
-                { wch: 13 }, // DNI
-                { wch: 34 }, // Paciente
-                { wch: 8 },  // Edad
-                { wch: 7 },  // Sexo
-                { wch: 38 }, // Dirección
-                { wch: 16 }, // Teléfono
-                { wch: 14 }, // Fecha
-                { wch: 10 }, // Hora
-                { wch: 32 }, // Clasificación
-                { wch: 42 }, // Diagnóstico
-                { wch: 28 }  // Destino
+                { wch: 6 },
+                { wch: 24 },
+                { wch: 30 },
+                { wch: 13 },
+                { wch: 13 },
+                { wch: 34 },
+                { wch: 8 },
+                { wch: 7 },
+                { wch: 38 },
+                { wch: 16 },
+                { wch: 14 },
+                { wch: 10 },
+                { wch: 32 },
+                { wch: 42 },
+                { wch: 28 }
             ];
 
-            XLSX.utils.book_append_sheet(wb, wsPac, "Padron_Pacientes_IPRESS");
-            XLSX.writeFile(wb, `Seguimiento_Diario_Dengue_${lastOfficialMatrixExport.ipress.replace(/[^a-zA-Z0-9]/g, '_')}.xlsx`);
+            XLSX.utils.book_append_sheet(wb, wsPac, "Padron_Pacientes_Dengue");
+            XLSX.writeFile(wb, `Seguimiento_Diario_Dengue_A97_${lastOfficialMatrixExport.ipress.replace(/[^a-zA-Z0-9]/g, '_')}.xlsx`);
         }
 
         function getAedesSvgIcon(a97Count, r509Count) {
@@ -5936,6 +6174,7 @@
             const ipressStats = {};
 
             rawRecordsData.forEach(r => {
+                if (!matchesRegionFilter(r.est)) return;
                 if (activeIPRESS !== 'ALL' && r.est !== activeIPRESS) return;
                 if (mesVal !== 'ALL' && r.monthIdx !== parseInt(mesVal, 10)) return;
                 if (turnoVal !== 'ALL' && getRecordTurno(r) !== turnoVal) return;
