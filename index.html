@@ -5747,15 +5747,19 @@
 
             const fmtCellVal = (v, hideZero = false) => (hideZero && v === 0) ? "" : v;
             const nowStr = new Date().toLocaleString('es-PE');
+            const isGeneralAlbrecht = lastOfficialMatrixExport.ipress === 'H.I ALBRECHT';
+            const subtitleText = isGeneralAlbrecht
+                ? `Casos de Dengue (Con y Sin Alarma) atendidos en Hospital I Albrecht | Emitido: ${nowStr}`
+                : `Casos de Dengue (Con y Sin Alarma) atendidos en Hospital I Albrecht · Adscritos a ${lastOfficialMatrixExport.ipress} | Emitido: ${nowStr}`;
 
             let r = 0;
-            // Título Principal (IPRESS) — 5 columnas (A:E)
+            // Título Principal (IPRESS de Adscripción) — 5 columnas (A:E)
             setCell(r, 0, lastOfficialMatrixExport.ipress, styleTitle);
             merges.push({ s: { r, c: 0 }, e: { r, c: 4 } });
             rowHeights[r] = { hpt: 22 };
             r++;
 
-            setCell(r, 0, `Casos de Dengue (Con y Sin Alarma) atendidos en ${lastOfficialMatrixExport.ipress} | Emitido: ${nowStr}`, styleNote);
+            setCell(r, 0, subtitleText, styleNote);
             merges.push({ s: { r, c: 0 }, e: { r, c: 4 } });
             rowHeights[r] = { hpt: 18 };
             r += 2;
@@ -6010,7 +6014,11 @@
                 };
             };
 
-            setPacCell(0, 0, `PADRÓN NOMINAL DE PACIENTES CON DENGUE (CON Y SIN ALARMA) ATENDIDOS EN ${lastOfficialMatrixExport.ipress}`, styleTitle);
+            const pacBannerTitle = isGeneralAlbrecht
+                ? `PADRÓN NOMINAL DE PACIENTES CON DENGUE (CON Y SIN ALARMA) ATENDIDOS EN HOSPITAL I ALBRECHT`
+                : `PADRÓN NOMINAL DE PACIENTES CON DENGUE (CON Y SIN ALARMA) ATENDIDOS EN HOSPITAL I ALBRECHT — ADSCRITOS A ${lastOfficialMatrixExport.ipress}`;
+
+            setPacCell(0, 0, pacBannerTitle, styleTitle);
             pacMerges.push({ s: { r: 0, c: 0 }, e: { r: 0, c: 14 } });
             pacRowHeights[0] = { hpt: 22 };
 
@@ -6297,4 +6305,4 @@
     </script>
 </body>
 </html>
-```[cite: 1, 2, 3, 4]
+```[cite: 1]
