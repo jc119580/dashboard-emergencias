@@ -280,7 +280,7 @@
                 </div>
             </div>
             <div class="bg-amber-50 border border-amber-400 rounded px-3 py-1.5 text-[11px] text-slate-900 leading-relaxed">
-                <strong>Nota Aclaratoria:</strong> Los datos consignados en el presente reporte corresponden a <strong>pacientes atendidos en el Hospital I Albrecht</strong>, pero cuya <strong>IPRESS de adscripción</strong> corresponde a: <strong id="printIpressAdscripcionVal" class="text-rose-900 uppercase">TODAS LAS IPRESS ADSCRITAS</strong> (Ámbito: <span id="printRegionVal" class="font-bold">Todas las Regiones</span>).
+                <strong>Nota Aclaratoria:</strong> Los datos consignados en el presente reporte corresponden a <strong>pacientes atendidos en el Hospital I Albrecht</strong>, pero cuya <strong>IPRESS de adscripción</strong> corresponde a: <strong id="printIpressAdscripcionVal" class="text-rose-900 uppercase">H.I ALBRECHT</strong> (Ámbito: <span id="printRegionVal" class="font-bold">Todas las Regiones</span>).
             </div>
         </div>
 
@@ -697,7 +697,7 @@
                 <div class="px-5 py-3 bg-amber-50/70 border-b border-amber-200 flex flex-wrap items-center justify-between gap-3 text-xs">
                     <div class="flex items-center gap-2 font-bold text-slate-800">
                         <i data-lucide="calendar-days" class="w-4 h-4 text-rose-600"></i>
-                        <span id="officialReportIpressBanner">IPRESS: TODAS LAS IPRESS ADSCRITAS</span>
+                        <span id="officialReportIpressBanner">IPRESS: H.I ALBRECHT</span>
                     </div>
                     <div id="dailySummaryPills" class="flex flex-wrap items-center gap-2"></div>
                 </div>
@@ -1584,9 +1584,7 @@
             const activeRegion = getActiveRegion();
             const ipressAdscEl = document.getElementById('printIpressAdscripcionVal');
             if (ipressAdscEl) {
-                ipressAdscEl.innerText = activeIPRESS === 'ALL'
-                    ? (activeRegion === 'LA_LIBERTAD' ? 'TODAS LAS IPRESS DE LA RED LA LIBERTAD' : (activeRegion === 'OTROS' ? 'IPRESS DE OTRAS REDES ASISTENCIALES' : 'TODAS LAS IPRESS ADSCRITAS'))
-                    : activeIPRESS;
+                ipressAdscEl.innerText = activeIPRESS === 'ALL' ? 'H.I ALBRECHT' : activeIPRESS;
             }
 
             const regEl = document.getElementById('printRegionVal');
@@ -5582,14 +5580,11 @@
             if (!container) return;
 
             const activeIPRESS = getActiveIPRESS();
-            const activeRegion = getActiveRegion();
             const mesVal = document.getElementById('filterMes').value;
             const viewMode = document.getElementById('reportViewMode').value;
             const exactDate = document.getElementById('reportExactDate').value;
 
-            const ipressTitle = activeIPRESS === 'ALL'
-                ? (activeRegion === 'LA_LIBERTAD' ? 'TODAS LAS IPRESS - RED LA LIBERTAD' : (activeRegion === 'OTROS' ? 'IPRESS DE OTRAS REDES' : 'TODAS LAS IPRESS ADSCRITAS (CONSOLIDADO RED)'))
-                : activeIPRESS;
+            const ipressTitle = activeIPRESS === 'ALL' ? 'H.I ALBRECHT' : activeIPRESS;
             if (bannerEl) bannerEl.innerText = `IPRESS: ${ipressTitle}`;
 
             // Solo considerar fechas con atenciones de Dengue (A97.x) o febriles si se desea navegar días del mes, priorizando fechas con Dengue
@@ -5760,7 +5755,7 @@
             rowHeights[r] = { hpt: 22 };
             r++;
 
-            setCell(r, 0, `Casos de Dengue (Con y Sin Alarma) atendidos en Hospital I Albrecht · Adscritos a ${lastOfficialMatrixExport.ipress} | Emitido: ${nowStr}`, styleNote);
+            setCell(r, 0, `Casos de Dengue (Con y Sin Alarma) atendidos en ${lastOfficialMatrixExport.ipress} | Emitido: ${nowStr}`, styleNote);
             merges.push({ s: { r, c: 0 }, e: { r, c: 4 } });
             rowHeights[r] = { hpt: 18 };
             r += 2;
@@ -6015,7 +6010,7 @@
                 };
             };
 
-            setPacCell(0, 0, `PADRÓN NOMINAL DE PACIENTES CON DENGUE (CON Y SIN ALARMA) ATENDIDOS EN H.I. ALBRECHT — ${lastOfficialMatrixExport.ipress}`, styleTitle);
+            setPacCell(0, 0, `PADRÓN NOMINAL DE PACIENTES CON DENGUE (CON Y SIN ALARMA) ATENDIDOS EN ${lastOfficialMatrixExport.ipress}`, styleTitle);
             pacMerges.push({ s: { r: 0, c: 0 }, e: { r: 0, c: 14 } });
             pacRowHeights[0] = { hpt: 22 };
 
@@ -6302,3 +6297,4 @@
     </script>
 </body>
 </html>
+```[cite: 1, 2, 3, 4]
