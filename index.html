@@ -92,6 +92,12 @@
                 gap: 0.5rem !important;
                 width: 100% !important;
             }
+            .print-grid-6 {
+                display: grid !important;
+                grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+                gap: 0.45rem !important;
+                width: 100% !important;
+            }
             .print-grid-3 {
                 display: grid !important;
                 grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
@@ -439,6 +445,10 @@
                             <option value="90">Curva Últimos 90 Días</option>
                             <option value="ALL">Curva Todo el Año (Ene - Dic)</option>
                         </select>
+                        <button id="btnExportFallecidosCruce" title="Exportar auditoría de fallecidos_01..12.txt cruzada con Emergencia y Hospitalización" class="px-3 py-1.5 text-xs bg-rose-700 hover:bg-rose-600 border border-rose-400/60 text-white font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow">
+                            <i data-lucide="heart-off" class="w-3.5 h-3.5"></i>
+                            <span>Excel Cruce Fallecidos</span>
+                        </button>
                         <button id="btnExportDengueAuditoria" title="Exportar padrón depurado de pacientes febriles sospechosos sin diagnóstico A97.x y ranking de médicos" class="px-3 py-1.5 text-xs bg-rose-500 hover:bg-rose-400 text-white font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow">
                             <i data-lucide="user-search" class="w-3.5 h-3.5"></i>
                             <span>Excel Sospechosos Sin A97 + Médicos</span>
@@ -714,6 +724,9 @@
                     <div>
                         <div class="flex items-center gap-2">
                             <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-amber-400 text-slate-950 rounded-full">Hospitalización · Solo Dengue</span>
+                            <span id="badgeSinceramientoFallecidos" onclick="filtrarHospPorCard('FALLECIDOS_TOTAL')" title="Clic para ver TODOS los fallecidos por Dengue (Hospitalización + Emergencia)" class="cursor-pointer hover:bg-rose-500 transition-colors px-2 py-0.5 text-[10px] font-bold bg-rose-600 text-white rounded-full">
+                                Fallecidos Dengue (Total Real): 0 (Hosp: 0 | Emerg: 0)
+                            </span>
                             <h3 class="font-bold text-base sm:text-lg flex items-center gap-2">
                                 <span>Censo Hospitalario de Dengue (A97.x), Ubicación por Camas y Egresos</span>
                             </h3>
@@ -731,7 +744,9 @@
                             <option value="CONTINUA">🟢 Continúan Hospitalizados (Censo Actual)</option>
                             <option value="ALTA">🔵 Alta Médica</option>
                             <option value="REFERENCIA">🟠 Referidos</option>
-                            <option value="OTRO">⚫ Fallecidos / Retiro Vol.</option>
+                            <option value="FALLECIDOS_TOTAL">🔴 Todos los Fallecidos (Hosp. + Emerg.)</option>
+                            <option value="FALLECIDO">🔴 Fallecidos Solo Hospitalización</option>
+                            <option value="RETIRO">⚪ Retiro Voluntario</option>
                         </select>
                         <button id="btnExportHosp" class="px-3 py-1.5 text-xs bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow">
                             <i data-lucide="download" class="w-3.5 h-3.5"></i>
@@ -740,9 +755,9 @@
                     </div>
                 </div>
 
-                <!-- 5 KPIs Ejecutivos para Dirección (Solo Dengue) -->
-                <div class="p-4 sm:p-5 bg-amber-50/40 border-b border-amber-100 print-grid-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-                    <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
+                <!-- 6 KPIs Ejecutivos para Dirección (Solo Dengue: Fallecidos y Retiro Vol. separados) -->
+                <div class="p-4 sm:p-5 bg-amber-50/40 border-b border-amber-100 print-grid-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
+                    <div onclick="filtrarHospPorCard('ALL')" title="Clic para ver todos los hospitalizados con Dengue" class="cursor-pointer hover:ring-2 hover:ring-amber-400 transition-all bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
                         <div class="flex items-center justify-between">
                             <span class="text-[11px] font-bold text-slate-600 uppercase">Total Hosp. Dengue</span>
                             <span class="p-1.5 bg-amber-100 text-amber-800 rounded-lg"><i data-lucide="bug" class="w-4 h-4"></i></span>
@@ -754,7 +769,7 @@
                         <p id="kpiHospSubtipos" class="text-[11px] text-amber-800 font-medium mt-1">Sin alarma: 0 | Con alarma: 0</p>
                     </div>
 
-                    <div class="bg-white p-3.5 rounded-xl border-2 border-emerald-300 bg-emerald-50/30 shadow-sm">
+                    <div onclick="filtrarHospPorCard('CONTINUA')" title="Clic para ver solo pacientes que siguen hospitalizados" class="cursor-pointer hover:ring-2 hover:ring-emerald-400 transition-all bg-white p-3.5 rounded-xl border-2 border-emerald-300 bg-emerald-50/30 shadow-sm">
                         <div class="flex items-center justify-between">
                             <span class="text-[11px] font-bold text-emerald-800 uppercase">Siguen en Servicio</span>
                             <span class="p-1.5 bg-emerald-100 text-emerald-700 rounded-lg"><i data-lucide="heart-pulse" class="w-4 h-4"></i></span>
@@ -766,7 +781,7 @@
                         <p id="kpiHospEstanciaActivos" class="text-[11px] text-emerald-700 font-medium mt-1">Censo dengue activo</p>
                     </div>
 
-                    <div class="bg-white p-3.5 rounded-xl border border-blue-200 shadow-sm">
+                    <div onclick="filtrarHospPorCard('ALTA')" title="Clic para ver solo altas médicas" class="cursor-pointer hover:ring-2 hover:ring-blue-400 transition-all bg-white p-3.5 rounded-xl border border-blue-200 shadow-sm">
                         <div class="flex items-center justify-between">
                             <span class="text-[11px] font-bold text-blue-800 uppercase">Altas Médicas</span>
                             <span class="p-1.5 bg-blue-100 text-blue-700 rounded-lg"><i data-lucide="check-circle-2" class="w-4 h-4"></i></span>
@@ -778,7 +793,7 @@
                         <p class="text-[11px] text-slate-500 mt-1">Egresos de dengue efectivos</p>
                     </div>
 
-                    <div class="bg-white p-3.5 rounded-xl border border-amber-200 shadow-sm">
+                    <div onclick="filtrarHospPorCard('REFERENCIA')" title="Clic para ver solo referidos" class="cursor-pointer hover:ring-2 hover:ring-amber-400 transition-all bg-white p-3.5 rounded-xl border border-amber-200 shadow-sm">
                         <div class="flex items-center justify-between">
                             <span class="text-[11px] font-bold text-amber-800 uppercase">Referidos</span>
                             <span class="p-1.5 bg-amber-100 text-amber-700 rounded-lg"><i data-lucide="ambulance" class="w-4 h-4"></i></span>
@@ -790,16 +805,30 @@
                         <p class="text-[11px] text-slate-500 mt-1">Transferidos a mayor complejidad</p>
                     </div>
 
-                    <div class="bg-white p-3.5 rounded-xl border border-rose-200 shadow-sm">
+                    <!-- Cuadro SEPARADO: Total Fallecidos (Hosp. + Emerg.) -->
+                    <div onclick="filtrarHospPorCard('FALLECIDOS_TOTAL')" title="Clic para ver TODOS los fallecidos por Dengue (Hospitalización + Emergencia)" class="cursor-pointer hover:ring-2 hover:ring-rose-500 transition-all bg-white p-3.5 rounded-xl border border-rose-300 bg-rose-50/20 shadow-sm">
                         <div class="flex items-center justify-between">
-                            <span class="text-[11px] font-bold text-rose-800 uppercase">Fallecidos / Retiro</span>
-                            <span class="p-1.5 bg-rose-100 text-rose-700 rounded-lg"><i data-lucide="file-warning" class="w-4 h-4"></i></span>
+                            <span class="text-[11px] font-bold text-rose-800 uppercase">Fallecidos</span>
+                            <span class="p-1.5 bg-rose-100 text-rose-700 rounded-lg"><i data-lucide="heart-off" class="w-4 h-4"></i></span>
                         </div>
                         <div class="mt-1.5 flex items-baseline gap-2">
-                            <h4 id="kpiHospOtros" class="text-2xl font-bold text-rose-900">0</h4>
-                            <span id="kpiHospOtrosPct" class="text-xs font-semibold text-rose-700">0.0%</span>
+                            <h4 id="kpiHospFallecidos" class="text-2xl font-bold text-rose-900">0</h4>
+                            <span id="kpiHospFallecidosPct" class="text-[10px] font-semibold text-rose-700">Total real</span>
                         </div>
-                        <p id="kpiHospOtrosDetalle" class="text-[11px] text-slate-500 mt-1">0 fallecidos | 0 retiro vol.</p>
+                        <p id="kpiHospFallecidosSub" class="text-[11px] text-rose-800 font-semibold mt-1">0 en Hosp. | 0 en Emerg.</p>
+                    </div>
+
+                    <!-- Cuadro SEPARADO: Solo Retiro Voluntario -->
+                    <div onclick="filtrarHospPorCard('RETIRO')" title="Clic para ver solo retiros voluntarios" class="cursor-pointer hover:ring-2 hover:ring-slate-400 transition-all bg-white p-3.5 rounded-xl border border-slate-300 bg-slate-50/70 shadow-sm">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold text-slate-700 uppercase">Retiro Vol.</span>
+                            <span class="p-1.5 bg-slate-200 text-slate-700 rounded-lg"><i data-lucide="log-out" class="w-4 h-4"></i></span>
+                        </div>
+                        <div class="mt-1.5 flex items-baseline gap-2">
+                            <h4 id="kpiHospRetiro" class="text-2xl font-bold text-slate-800">0</h4>
+                            <span id="kpiHospRetiroPct" class="text-xs font-semibold text-slate-600">0.0%</span>
+                        </div>
+                        <p class="text-[11px] text-slate-500 mt-1">Alta voluntaria / fuga</p>
                     </div>
                 </div>
 
@@ -1484,6 +1513,7 @@
         let hospEpisodesData = [];
         let globalHospMap = new Map();
         let globalHospCensusMap = new Map();
+        let fallecidosAgrupados = [];
         let evalViewMode = 'TOPICO';
         let chartTrend, chartPrioridad, chartEstablecimientos, chartTopicos, chartMedicos, chartDiagnosticos, chartTurnos, chartDengueDiario, chartDengueHorario, chartDengueHorasPunta, chartTotalHorario, chartTotalHorasPunta, chartHospServicios;
         let lastTurnoDiagExportData = [];
@@ -1500,7 +1530,7 @@
         let activeUser = null;
 
         const DB_NAME = 'AlbrechtEmergenciasDB';
-        const DB_VERSION = 17;
+        const DB_VERSION = 19;
 
         function openIndexedDB() {
             return new Promise((resolve, reject) => {
@@ -1802,6 +1832,7 @@
             document.getElementById('dengueCurveDays').addEventListener('change', renderDengueRadar);
             document.getElementById('denguePeakMode').addEventListener('change', renderDengueRadar);
             document.getElementById('btnExportDengue').addEventListener('click', exportDengueToExcel);
+            document.getElementById('btnExportFallecidosCruce').addEventListener('click', exportarCruceFallecidosExcel);
             document.getElementById('btnExportDengueAuditoria').addEventListener('click', exportDengueAuditoriaToExcel);
             document.getElementById('btnExportDengueConfirmadosAuditoria').addEventListener('click', exportDengueConfirmadosAuditoriaToExcel);
             document.getElementById('totalPeakMode').addEventListener('change', renderTotalHourlyFlow);
@@ -1861,11 +1892,14 @@
                 const cachedSummary = await getIDBValue('cached_summary');
                 const cachedRaw = await getIDBValue('cached_raw');
                 const cachedHosp = await getIDBValue('cached_hosp');
+                const cachedFall = await getIDBValue('cached_fall_agrup');
 
                 if (cachedVersion === serverDate && cachedSummary && cachedRaw) {
                     currentData = cachedSummary;
                     rawRecordsData = cachedRaw;
                     hospEpisodesData = cachedHosp || [];
+                    fallecidosAgrupados = cachedFall || [];
+                    sincronizarFallecidosConDengue();
                     populateFilters();
                     populateHospFilters();
                     updateDashboard();
@@ -1880,6 +1914,7 @@
                 hospEpisodesData = [];
                 globalHospMap.clear();
                 globalHospCensusMap.clear();
+                fallecidosAgrupados = [];
 
                 const monthFiles = [
                     'mes_01.txt', 'mes_02.txt', 'mes_03.txt', 'mes_04.txt',
@@ -1894,6 +1929,10 @@
                 ];
 
                 const censusFiles = ['censo_hosp.txt', 'PacientesHospUbicacion.txt'];
+                const deceasedFiles = [
+                    ...Array.from({ length: 12 }, (_, i) => `fallecidos_${String(i + 1).padStart(2, '0')}.txt`),
+                    'lista_fallecidos.txt'
+                ];
 
                 const fetchWithTimeout = async (url, ms = 12000) => {
                     const controller = new AbortController();
@@ -1916,10 +1955,11 @@
                     return res.ok ? res.text() : null;
                 };
 
-                const [textResults, hospResults, censusResults] = await Promise.all([
+                const [textResults, hospResults, censusResults, deceasedResults] = await Promise.all([
                     Promise.all(monthFiles.map(fetchFile)),
                     Promise.all(hospFiles.map(fetchFile)),
-                    Promise.all(censusFiles.map(fetchFile))
+                    Promise.all(censusFiles.map(fetchFile)),
+                    Promise.all(deceasedFiles.map(fetchFile))
                 ]);
                 let totalProcesados = 0;
 
@@ -1953,11 +1993,21 @@
 
                 finalizeHospMapToDashboard();
 
+                const fallMapTemp = new Map();
+                deceasedResults.forEach(text => {
+                    if (!text) return;
+                    const lines = text.split(/\r\n|\n/);
+                    if (lines.length > 1) parseFallecidosRowsIntoAgrupado(parseDelimitedLines(lines), fallMapTemp);
+                });
+                fallecidosAgrupados = Array.from(fallMapTemp.values());
+                sincronizarFallecidosConDengue();
+
                 if (totalProcesados > 0 || hospEpisodesData.length > 0) {
                     await setIDBValue('cached_version', serverDate);
                     await setIDBValue('cached_summary', currentData);
                     await setIDBValue('cached_raw', rawRecordsData);
                     await setIDBValue('cached_hosp', hospEpisodesData);
+                    await setIDBValue('cached_fall_agrup', fallecidosAgrupados);
 
                     populateFilters();
                     populateHospFilters();
@@ -3983,7 +4033,6 @@
                 servMap[ep.servicio].total++;
             });
 
-            const countOtros = countFallecido + countRetiro;
             const pct = (v) => totalPac > 0 ? ((v / totalPac) * 100).toFixed(1) + '%' : '0.0%';
 
             document.getElementById('kpiHospTotal').innerText = totalPac.toLocaleString('es-PE');
@@ -4002,9 +4051,31 @@
             document.getElementById('kpiHospRef').innerText = countRef.toLocaleString('es-PE');
             document.getElementById('kpiHospRefPct').innerText = pct(countRef);
 
-            document.getElementById('kpiHospOtros').innerText = countOtros.toLocaleString('es-PE');
-            document.getElementById('kpiHospOtrosPct').innerText = pct(countOtros);
-            document.getElementById('kpiHospOtrosDetalle').innerText = `${countFallecido} fallecidos | 0 retiro vol.`.replace('0 retiro vol.', `${countRetiro} retiro vol.`);
+            // Calcular fallecidos en Emergencia (sin hospitalizarse) para el total real sin duplicar DNIs
+            const seenFallDnisKpi = new Set();
+            baseFiltered.forEach(ep => {
+                if (ep.outcome === 'FALLECIDO' && ep.docPac) {
+                    seenFallDnisKpi.add(String(ep.docPac).trim());
+                }
+            });
+            let countFallEmerg = 0;
+            (fallecidosAgrupados || []).forEach(f => {
+                const dni = String(f.dni || '').trim();
+                if (!dni || seenFallDnisKpi.has(dni)) return;
+                const certA97 = f.allCodes && f.allCodes.some(c => c.startsWith('A97'));
+                const matchEmerg = rawRecordsData.find(r => (r.docPac === dni || (f.acto && r.actoMed === f.acto)) && classifyDengueCode(r.diagLabel) === 'A97');
+                if (certA97 || matchEmerg) {
+                    countFallEmerg++;
+                    seenFallDnisKpi.add(dni);
+                }
+            });
+            const totalFallReal = countFallecido + countFallEmerg;
+            document.getElementById('kpiHospFallecidos').innerText = totalFallReal.toLocaleString('es-PE');
+            document.getElementById('kpiHospFallecidosPct').innerText = `Total real`;
+            const fallSubEl = document.getElementById('kpiHospFallecidosSub');
+            if (fallSubEl) fallSubEl.innerText = `${countFallecido} en Hosp. | ${countFallEmerg} en Emerg.`;
+            document.getElementById('kpiHospRetiro').innerText = countRetiro.toLocaleString('es-PE');
+            document.getElementById('kpiHospRetiroPct').innerText = pct(countRetiro);
 
             const promEstancia = totalPac > 0 ? (sumEstancia / totalPac).toFixed(1) : '0.0';
             document.getElementById('lblHospEstanciaProm').innerText = `${promEstancia} días`;
@@ -4039,20 +4110,64 @@
                 });
             }
 
-            const patientFiltered = baseFiltered.filter(ep => {
-                if (selEstado !== 'ALL') {
-                    if (selEstado === 'OTRO') {
-                        if (ep.outcome !== 'FALLECIDO' && ep.outcome !== 'RETIRO') return false;
-                    } else if (ep.outcome !== selEstado) {
-                        return false;
+            let patientFiltered = [];
+            if (selEstado === 'FALLECIDOS_TOTAL') {
+                const seenFallDnis = new Set();
+                // 1) Fallecidos con Dengue en Hospitalización
+                baseFiltered.forEach(ep => {
+                    if (ep.outcome === 'FALLECIDO') {
+                        patientFiltered.push(ep);
+                        if (ep.docPac) seenFallDnis.add(String(ep.docPac).trim());
                     }
-                }
+                });
+                // 2) Fallecidos con Dengue en Emergencia (sin hospitalizarse)
+                (fallecidosAgrupados || []).forEach(f => {
+                    const dni = String(f.dni || '').trim();
+                    if (!dni || seenFallDnis.has(dni)) return;
+                    const certA97 = f.allCodes && f.allCodes.some(c => c.startsWith('A97'));
+                    const matchEmerg = rawRecordsData.find(r => (r.docPac === dni || (f.acto && r.actoMed === f.acto)) && classifyDengueCode(r.diagLabel) === 'A97');
+                    if (certA97 || matchEmerg) {
+                        const diagShow = certA97
+                            ? (f.allDiags.find(d => d.toUpperCase().includes('A97')) || f.dxPrincipal || f.allDiags[0] || 'A97 - DENGUE')
+                            : (matchEmerg ? matchEmerg.diagLabel : 'A97 - DENGUE');
+                        patientFiltered.push({
+                            actMed: f.acto || (matchEmerg ? matchEmerg.actoMed : '-'),
+                            docPac: dni,
+                            paciente: f.paciente || (matchEmerg ? matchEmerg.paciente : 'NO REGISTRADO'),
+                            edadTxt: matchEmerg ? (matchEmerg.edadTxt || '-') : '-',
+                            sexo: matchEmerg ? (matchEmerg.sexo || '-') : '-',
+                            est: matchEmerg ? (matchEmerg.est || '-') : 'H.I ALBRECHT',
+                            servicio: 'EMERGENCIA - ' + (f.servicio || (matchEmerg ? matchEmerg.topic : 'EMERGENCIA')),
+                            estacion: f.area || 'URGENCIAS / EMERGENCIA',
+                            hab: '',
+                            cama: '',
+                            diagLabel: diagShow,
+                            dengueSubtype: classifyDengueSubtype(diagShow),
+                            firstDateStr: matchEmerg ? (matchEmerg.fechaStr || f.fechaDef) : f.fechaDef,
+                            lastDateStr: f.fechaDef || '-',
+                            lastTs: 0,
+                            estanciaDias: 1,
+                            outcome: 'FALLECIDO',
+                            resRaw: `FALLECIDO EN EMERGENCIA (${f.fechaDef})`,
+                            prof: matchEmerg ? (matchEmerg.doctor || '-') : '-',
+                            proc: 'EMERGENCIA'
+                        });
+                        seenFallDnis.add(dni);
+                    }
+                });
                 if (searchPac) {
-                    const hay = `${ep.paciente} ${ep.docPac} ${ep.cama} ${ep.estacion} ${ep.diagLabel} ${ep.servicio}`.toLowerCase();
-                    if (!hay.includes(searchPac)) return false;
+                    patientFiltered = patientFiltered.filter(ep => `${ep.paciente} ${ep.docPac} ${ep.cama} ${ep.estacion} ${ep.diagLabel} ${ep.servicio}`.toLowerCase().includes(searchPac));
                 }
-                return true;
-            });
+            } else {
+                patientFiltered = baseFiltered.filter(ep => {
+                    if (selEstado !== 'ALL' && ep.outcome !== selEstado) return false;
+                    if (searchPac) {
+                        const hay = `${ep.paciente} ${ep.docPac} ${ep.cama} ${ep.estacion} ${ep.diagLabel} ${ep.servicio}`.toLowerCase();
+                        if (!hay.includes(searchPac)) return false;
+                    }
+                    return true;
+                });
+            }
 
             patientFiltered.sort((a, b) => {
                 const rank = (o) => o === 'CONTINUA' ? 0 : (o === 'REFERENCIA' ? 1 : (o === 'ALTA' ? 2 : 3));
@@ -6302,6 +6417,165 @@
             }
         }
 
+
+        // ==================== PARSEO MULTI-DIAGNÓSTICO Y SINCERAMIENTO DE FALLECIDOS ====================
+        function parseFallecidosRowsIntoAgrupado(rows, targetMap) {
+            if (!rows || rows.length < 2) return;
+            const header = rows[0].map(c => String(c).toUpperCase().trim());
+            const idxDni = header.indexOf('DOC_PACIENTE');
+            const idxPac = header.indexOf('APELLIDOS_NOMBRES_PAC');
+            const idxActo = header.indexOf('ACTO_MED');
+            const idxFec = header.indexOf('FECHA');
+            const idxHora = header.indexOf('HORA');
+            const idxArea = header.indexOf('AREA');
+            const idxServ = header.indexOf('DESC_SERVICIO');
+            const idxDx = header.indexOf('DIAGNOSTICO') !== -1 ? header.indexOf('DIAGNOSTICO') : header.indexOf('DIAG_PRINCIPAL');
+            const idxDescDx = header.indexOf('DES_DIAG');
+            const idxEsPpal = header.indexOf('DX_PRINCIPAL');
+            if (idxDni === -1) return;
+
+            for (let i = 1; i < rows.length; i++) {
+                const r = rows[i];
+                if (!r || !r[idxDni]) continue;
+                const dni = String(r[idxDni]).trim();
+                const acto = idxActo !== -1 ? String(r[idxActo] || '').trim() : '';
+                const fechaDef = idxFec !== -1 ? String(r[idxFec] || '').trim() : '';
+                const key = `${dni}_${acto}_${fechaDef}`;
+                const code = idxDx !== -1 ? String(r[idxDx] || '').trim().toUpperCase() : '';
+                const desc = idxDescDx !== -1 ? String(r[idxDescDx] || '').trim() : '';
+                const diagTxt = code ? `${code} - ${desc}` : desc;
+                const isPrincipal = idxEsPpal !== -1 && String(r[idxEsPpal] || '').toUpperCase().includes('PRINCIPAL');
+
+                if (!targetMap.has(key)) {
+                    targetMap.set(key, {
+                        dni,
+                        paciente: idxPac !== -1 ? String(r[idxPac] || '').trim() : '',
+                        acto, fechaDef,
+                        horaDef: idxHora !== -1 ? String(r[idxHora] || '').trim() : '',
+                        area: idxArea !== -1 ? String(r[idxArea] || '').trim() : '',
+                        servicio: idxServ !== -1 ? String(r[idxServ] || '').trim() : '',
+                        dxPrincipal: isPrincipal ? diagTxt : '',
+                        allDiags: diagTxt ? [diagTxt] : [],
+                        allCodes: code ? [code] : []
+                    });
+                } else {
+                    const item = targetMap.get(key);
+                    if (isPrincipal) item.dxPrincipal = diagTxt;
+                    if (diagTxt && !item.allDiags.includes(diagTxt)) item.allDiags.push(diagTxt);
+                    if (code && !item.allCodes.includes(code)) item.allCodes.push(code);
+                }
+            }
+        }
+
+        function sincronizarFallecidosConDengue() {
+            const badge = document.getElementById('badgeSinceramientoFallecidos');
+            if (!fallecidosAgrupados || fallecidosAgrupados.length === 0) {
+                if (badge) badge.innerText = 'Fallecidos Dengue (Total Real): 0 (Hosp: 0 | Emerg: 0)';
+                return;
+            }
+            const fallByDni = new Map(), fallByActo = new Map();
+            fallecidosAgrupados.forEach(f => {
+                fallByDni.set(f.dni, f);
+                if (f.acto) fallByActo.set(f.acto, f);
+            });
+
+            // 1. Sincerar Hospitalización
+            hospEpisodesData.forEach(ep => {
+                const match = (ep.actMed && fallByActo.get(String(ep.actMed).trim())) ||
+                              (ep.docPac && fallByDni.get(String(ep.docPac).trim()));
+                if (match) {
+                    ep.outcome = 'FALLECIDO';
+                    const tieneA97 = match.allCodes.some(c => c.startsWith('A97'));
+                    ep.resRaw = `FALLECIDO (${match.fechaDef}) - ${tieneA97 ? 'DENGUE A97 EN CERT. DEF.' : (match.dxPrincipal || match.allDiags[0] || '')}`;
+                    ep.inActiveCensus = false;
+                    if (tieneA97) {
+                        ep.isDengue = true;
+                        const dDiag = match.allDiags.find(d => d.toUpperCase().includes('A97'));
+                        if (dDiag) ep.diagLabel = dDiag;
+                        ep.dengueSubtype = classifyDengueSubtype(ep.diagLabel);
+                    }
+                }
+            });
+
+            // 2. Sincerar Emergencia
+            rawRecordsData.forEach(r => {
+                const match = (r.actoMed && fallByActo.get(String(r.actoMed).trim())) ||
+                              (r.docPac && fallByDni.get(String(r.docPac).trim()));
+                if (match) {
+                    r.fallecidoConfirmado = true;
+                    r.fechaDefuncion = match.fechaDef;
+                    r.dxDefuncion = match.allDiags.join(' | ');
+                    r.resultAtencion = `FALLECIDO (${match.fechaDef}) - ${match.dxPrincipal || match.allDiags[0] || ''}`;
+                }
+            });
+
+            // 3. Conteo real SIN duplicar DNIs
+            let hospCount = 0, emergCount = 0;
+            const dnisContados = new Set();
+            hospEpisodesData.forEach(ep => {
+                if (ep.isDengue && ep.outcome === 'FALLECIDO') {
+                    hospCount++;
+                    if (ep.docPac) dnisContados.add(String(ep.docPac).trim());
+                }
+            });
+            fallecidosAgrupados.forEach(f => {
+                if (dnisContados.has(f.dni)) return;
+                const certA97 = f.allCodes.some(c => c.startsWith('A97'));
+                const emergA97 = rawRecordsData.some(r => (r.docPac === f.dni || (f.acto && r.actoMed === f.acto)) && classifyDengueCode(r.diagLabel) === 'A97');
+                if (certA97 || emergA97) {
+                    emergCount++;
+                    dnisContados.add(f.dni);
+                }
+            });
+            if (badge) badge.innerText = `Fallecidos Dengue (Total Real): ${hospCount + emergCount} (Hosp: ${hospCount} | Emerg: ${emergCount})`;
+        }
+
+        function exportarCruceFallecidosExcel() {
+            if (!fallecidosAgrupados || fallecidosAgrupados.length === 0) {
+                alert('No hay archivos fallecidos_xx.txt cargados. Súbelos a data/ en GitHub o en "Probar TXT Local".');
+                return;
+            }
+            const resultados = fallecidosAgrupados.map(f => {
+                const matchEmerg = rawRecordsData.filter(e => e.docPac === f.dni || (f.acto && e.actoMed === f.acto));
+                const matchHosp = hospEpisodesData.filter(h => h.docPac === f.dni || (f.acto && h.actMed === f.acto));
+                const certA97 = f.allCodes.some(c => c.startsWith('A97'));
+                const emergA97 = matchEmerg.some(e => classifyDengueCode(e.diagLabel) === 'A97');
+                const hospA97 = matchHosp.some(h => h.isDengue);
+                const esDengue = certA97 || emergA97 || hospA97;
+                const esSospechoso = !esDengue && (
+                    f.allCodes.some(c => c.startsWith('R50') || c.startsWith('A41') || c.startsWith('R57')) ||
+                    matchEmerg.some(e => classifyDengueCode(e.diagLabel) === 'R509')
+                );
+                return {
+                    CLASIFICACION: esDengue ? 'CONFIRMADO DENGUE (A97)' : (esSospechoso ? 'POR AUDITAR (R50.9 / Sepsis / Choque)' : 'OTRA CAUSA'),
+                    DNI: f.dni, PACIENTE: f.paciente, ACTO_MED: f.acto, FECHA_DEF: f.fechaDef,
+                    AREA: f.area, SERVICIO: f.servicio, DX_PRINCIPAL: f.dxPrincipal || (f.allDiags[0] || ''),
+                    TODOS_DX_DEFUNCION: f.allDiags.join(' | '),
+                    HISTORIAL_EMERGENCIA: matchEmerg.map(e => `${e.fechaStr}: ${e.diagLabel}`).join(' | ') || 'Sin registro',
+                    HISTORIAL_HOSPITALIZACION: matchHosp.map(h => `${h.firstDateStr}: ${h.diagLabel}`).join(' | ') || 'Sin registro'
+                };
+            });
+            resultados.sort((a, b) => {
+                const o = c => c.startsWith('CONFIRMADO') ? 0 : (c.startsWith('POR AUDITAR') ? 1 : 2);
+                return o(a.CLASIFICACION) - o(b.CLASIFICACION);
+            });
+            const wb = XLSX.utils.book_new();
+            const soloAud = resultados.filter(x => x.CLASIFICACION !== 'OTRA CAUSA');
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(soloAud.length ? soloAud : [{ INFO: 'Sin casos confirmados o sospechosos.' }]), 'Dengue_y_Por_Auditar');
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(resultados), 'Todos_Fallecidos');
+            XLSX.writeFile(wb, 'Fallecidos_Dengue_Sincerados.xlsx');
+        }
+        // ==================== FIN SINCERAMIENTO DE FALLECIDOS ====================
+
+        function filtrarHospPorCard(estado) {
+            const sel = document.getElementById('filterHospEstado');
+            if (!sel) return;
+            sel.value = estado;
+            hospCurrentPage = 1;
+            renderHospitalizacion();
+            const tbl = document.getElementById('tbodyHospPacientes');
+            if (tbl) tbl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
     </script>
 </body>
 </html>
