@@ -4062,6 +4062,11 @@
             (fallecidosAgrupados || []).forEach(f => {
                 const dni = String(f.dni || '').trim();
                 if (!dni || seenFallDnisKpi.has(dni)) return;
+                // Filtrar estrictamente por el mes seleccionado (fecha de defunción)
+                if (mesVal !== 'ALL') {
+                    const fMes = getMonthIdxFromDateStr(f.fechaDef);
+                    if (fMes !== parseInt(mesVal, 10)) return;
+                }
                 const certA97 = f.allCodes && f.allCodes.some(c => c.startsWith('A97'));
                 const matchEmerg = rawRecordsData.find(r => (r.docPac === dni || (f.acto && r.actoMed === f.acto)) && classifyDengueCode(r.diagLabel) === 'A97');
                 if (certA97 || matchEmerg) {
@@ -4074,6 +4079,8 @@
             document.getElementById('kpiHospFallecidosPct').innerText = `Total real`;
             const fallSubEl = document.getElementById('kpiHospFallecidosSub');
             if (fallSubEl) fallSubEl.innerText = `${countFallecido} en Hosp. | ${countFallEmerg} en Emerg.`;
+            const badgeTop = document.getElementById('badgeSinceramientoFallecidos');
+            if (badgeTop) badgeTop.innerText = `Fallecidos Dengue (Total Real): ${totalFallReal} (Hosp: ${countFallecido} | Emerg: ${countFallEmerg})`;
             document.getElementById('kpiHospRetiro').innerText = countRetiro.toLocaleString('es-PE');
             document.getElementById('kpiHospRetiroPct').innerText = pct(countRetiro);
 
@@ -4124,6 +4131,11 @@
                 (fallecidosAgrupados || []).forEach(f => {
                     const dni = String(f.dni || '').trim();
                     if (!dni || seenFallDnis.has(dni)) return;
+                    // Filtrar estrictamente por el mes seleccionado (fecha de defunción)
+                    if (mesVal !== 'ALL') {
+                        const fMes = getMonthIdxFromDateStr(f.fechaDef);
+                        if (fMes !== parseInt(mesVal, 10)) return;
+                    }
                     const certA97 = f.allCodes && f.allCodes.some(c => c.startsWith('A97'));
                     const matchEmerg = rawRecordsData.find(r => (r.docPac === dni || (f.acto && r.actoMed === f.acto)) && classifyDengueCode(r.diagLabel) === 'A97');
                     if (certA97 || matchEmerg) {
@@ -6419,6 +6431,26 @@
 
 
         // ==================== PARSEO MULTI-DIAGNÓSTICO Y SINCERAMIENTO DE FALLECIDOS ====================
+        
+        function getMonthIdxFromDateStr(dStr) {
+            if (!dStr) return -1;
+            const clean = String(dStr).trim().split(' ')[0];
+            if (clean.includes('/')) {
+                const p = clean.split('/');
+                if (p.length >= 2) {
+                    const m = parseInt(p[1], 10) - 1;
+                    if (m >= 0 && m <= 11) return m;
+                }
+            } else if (clean.includes('-')) {
+                const p = clean.split('-');
+                if (p.length >= 2) {
+                    const m = parseInt(p[1], 10) - 1;
+                    if (m >= 0 && m <= 11) return m;
+                }
+            }
+            return -1;
+        }
+
         function parseFallecidosRowsIntoAgrupado(rows, targetMap) {
             if (!rows || rows.length < 2) return;
             const header = rows[0].map(c => String(c).toUpperCase().trim());
